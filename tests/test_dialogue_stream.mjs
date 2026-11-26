@@ -23,3 +23,21 @@ test('error never commits partial response and opening another NPC cancels reque
  assert.equal(cancelled,1);assert.equal(d._requestId,before+1);assert.equal(d.state,'opening');
  d.showStreamDelta('late');d.finishStream('late');assert.equal(d.textEl.textContent,'');
 });
+
+test('delayed focus cannot steal focus after generation or NPC switch', t => {
+ const timers=[];
+ t.mock.method(globalThis,'setTimeout',callback=>{timers.push(callback);return 1;});
+ const d=fixture();let focused=0;d.input.focus=()=>focused++;
+ const position={clone(){return {y:0}}};
+ const npc={name:'First',group:{position}};
+ d.open(npc,position);d.showOpening('hello');
+ timers.shift()();assert.equal(focused,1);
+ d.showOpening('again');d.setGenerating();
+ timers.shift()();assert.equal(focused,1);
+ d.finishStream('complete');
+ d.open({name:'Second',group:{position}},position);d.showOpening('new NPC');
+ timers.shift()();assert.equal(focused,1);
+ timers.shift()();assert.equal(focused,2);
+ d.showOpening('closing');d.active=false;
+ timers.shift()();assert.equal(focused,2);
+});

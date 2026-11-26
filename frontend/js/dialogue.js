@@ -102,7 +102,7 @@ export class Dialogue {
     this.state = STATE.READY;
     this.inputRow.classList.remove('hidden');
     this.continueEl.classList.remove('hidden');
-    setTimeout(() => this.input.focus(), 80);
+    this._scheduleFocus(80);
   }
 
   /** Begin generating state: show thinking animation, disable input. */
@@ -164,7 +164,15 @@ export class Dialogue {
     this.input.disabled = false;
     this.inputRow.classList.remove('hidden');
     this.continueEl.classList.remove('hidden');
-    setTimeout(() => this.input.focus(), 50);
+    this._scheduleFocus(50);
+  }
+
+  _scheduleFocus(delay) {
+    const requestId = this._requestId;
+    setTimeout(() => {
+      if (this.active && this.state === STATE.READY &&
+          requestId === this._requestId && !this.input.disabled) this.input.focus();
+    }, delay);
   }
 
   _cancelType() {
