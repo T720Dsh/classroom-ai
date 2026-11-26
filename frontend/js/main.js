@@ -8,6 +8,8 @@ import { Dialogue } from './dialogue.js?v=19';
 import { Audio } from './audio.js?v=19';
 import { createVisualTour } from './visual-tour.js';
 import { postJSON } from './api.js';
+import { chatStream } from './chat-stream.js';
+import { ChatRequest } from './chat-request.js';
 import * as CANNON from 'cannon-es';
 
 // ---------- 基础 ----------
@@ -63,6 +65,9 @@ player.setDynamicColliders(() => {
 });
 const dialogue = new Dialogue(camera, player);
 window.__dialogue = dialogue;
+const streamedChat = new ChatRequest(chatStream);
+dialogue.onCancel = () => streamedChat.cancel();
+const streamChatPreview = qaParams.get('streamChat') === '1';
 const audio = new Audio();
 
 const speechLayer = document.getElementById('speech-layer');
@@ -214,6 +219,24 @@ function startDialogue(npc) {
     dialogue.setGenerating();
     const reqId = dialogue._requestId;
     npc.setExpression('thinking');
+    if (streamChatPreview) {
+      const current = () => reqId === dialogue._requestId && dialogue.currentNpc?.id === npc.id;
+      await streamedChat.submit({session_id: sessionId, npc: npc.id, text}, {
+        onDelta: delta => { if (current()) dialogue.showStreamDelta(delta); },
+        onDone: result => {
+          if (!current()) return;
+          sessionId = result.session_id;
+          npc.guessExpression(result.reply);
+          dialogue.finishStream(result.reply);
+        },
+        onError: () => {
+          if (!current()) return;
+          dialogue.showError('（信号不太好，再试一次？）');
+          dialogue.onRetry = () => dialogue.onSubmit(text);
+        },
+      });
+      return;
+    }
     try {
       const res = await api('/api/chat', { session_id: sessionId, npc: npc.id, text });
       if (reqId !== dialogue._requestId || dialogue.currentNpc?.id !== npc.id) return;

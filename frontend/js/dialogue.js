@@ -6,6 +6,7 @@ const STATE = {
   OPENING: 'opening',
   READY: 'ready',
   GENERATING: 'generating',
+  STREAMING: 'streaming',
   TYPING: 'typing',
   ERROR: 'error',
 };
@@ -70,6 +71,8 @@ export class Dialogue {
   }
 
   open(npc, playerPos) {
+    this.onCancel?.();
+    this._requestId++;
     this.active = true;
     this.currentNpc = npc;
     this.state = STATE.OPENING;
@@ -111,6 +114,23 @@ export class Dialogue {
     this._showThinking(true);
     this.input.disabled = true;
     this._requestId++;
+  }
+
+  showStreamDelta(text) {
+    if (this.state !== STATE.GENERATING && this.state !== STATE.STREAMING) return;
+    this._cancelType();
+    this._showThinking(false);
+    if (this.state === STATE.GENERATING) this.textEl.textContent = '';
+    this.state = STATE.STREAMING;
+    this.textEl.textContent += text;
+  }
+
+  finishStream(text) {
+    if (this.state !== STATE.GENERATING && this.state !== STATE.STREAMING) return;
+    this._lastText = text;
+    this._typeText = text;
+    this._showThinking(false);
+    this._finishType();
   }
 
   /** Show NPC reply with typewriter effect. */
@@ -176,6 +196,7 @@ export class Dialogue {
   }
 
   close() {
+    this.onCancel?.();
     this._cancelType();
     this._requestId++; // invalidate pending requests
     const direction = new THREE.Vector3();

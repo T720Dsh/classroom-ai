@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const three='export class Object3D {}';
+const source=(await readFile(new URL('../frontend/js/dialogue.js',import.meta.url),'utf8')).replace("'three'",JSON.stringify('data:text/javascript;base64,'+Buffer.from(three).toString('base64')));
+const {Dialogue}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+function element(){const hidden=new Set();return {textContent:'',value:'',disabled:false,focus(){},addEventListener(){},classList:{add:x=>hidden.add(x),remove:x=>hidden.delete(x),toggle(x,on){if(on)hidden.add(x);else hidden.delete(x);},contains:x=>hidden.has(x)}};}
+function fixture(){const elements=new Map();globalThis.document={getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);}};return new Dialogue({},{});}
+test('partial stream is non-committed and cannot unlock submit by typewriter click',()=>{
+ const d=fixture();d.setGenerating();const request=d._requestId;
+ d.showStreamDelta('你');d.showStreamDelta('好');
+ assert.equal(d.state,'streaming');assert.equal(d.textEl.textContent,'你好');
+ assert.equal(d._lastText,'');assert.equal(d.input.disabled,true);assert.equal(d._requestId,request);
+ d.finishStream('最终回复');assert.equal(d.state,'ready');assert.equal(d._lastText,'最终回复');
+ assert.equal(d.textEl.textContent,'最终回复');assert.equal(d.input.disabled,false);
+});
+test('error never commits partial response and opening another NPC cancels request',()=>{
+ const d=fixture();d.setGenerating();d.showStreamDelta('partial');d.showError('retry');
+ assert.equal(d._lastText,'');assert.equal(d.state,'error');
+ let cancelled=0;d.onCancel=()=>cancelled++;
+ const position={clone(){return {y:0}}};
+ const before=d._requestId;d.open({id:'other',name:'Other',group:{position}},position);
+ assert.equal(cancelled,1);assert.equal(d._requestId,before+1);assert.equal(d.state,'opening');
+ d.showStreamDelta('late');d.finishStream('late');assert.equal(d.textEl.textContent,'');
+});
