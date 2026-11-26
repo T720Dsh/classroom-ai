@@ -1,6 +1,7 @@
 import os
 import json
 import pytest
+from types import SimpleNamespace
 
 os.environ["CLASSROOM_MODE"] = "mock"
 from backend import main
@@ -67,3 +68,45 @@ def test_sse_frames_parse_and_done_matches_history():
     assert frames[-1]["type"] == "done"
     assert "".join(frame["text"] for frame in frames if frame["type"] == "delta") == frames[-1]["reply"]
     assert main.SESSIONS["sse"]["li_ming"][-1]["content"] == frames[-1]["reply"]
+
+
+def test_openai_sse_uses_real_stream_and_closes_provider(monkeypatch):
+    calls = []
+    closed = []
+    class ProviderStream:
+        def __iter__(self):
+            yield SimpleNamespace(choices=[])
+            for text in ("你好", "同学"):
+                yield SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=text))])
+        def close(self):
+            closed.append(True)
+    def create(**kwargs):
+        calls.append(kwargs)
+        return ProviderStream()
+    monkeypatch.setattr(main, "RUN_MODE", "openai")
+    monkeypatch.setattr(main, "get_client", lambda: SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create))))
+    response = TestClient(app).post("/api/chat/stream", json={"npc": "li_ming", "text": "hi", "session_id": "provider"})
+    frames = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    assert [frame["text"] for frame in frames if frame["type"] == "delta"] == ["你好", "同学"]
+    assert frames[-1]["reply"] == "你好同学"
+    assert calls[0]["stream"] is True
+    assert closed == [True]
+
+
+def test_openai_stream_failure_closes_and_never_commits_partial_history(monkeypatch):
+    closed = []
+    class BrokenStream:
+        def __iter__(self):
+            yield SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content="partial"))])
+            raise RuntimeError("private API key or path")
+        def close(self):
+            closed.append(True)
+    monkeypatch.setattr(main, "RUN_MODE", "openai")
+    monkeypatch.setattr(main, "get_client", lambda: SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kwargs: BrokenStream()))))
+    response = TestClient(app).post("/api/chat/stream", json={"npc": "li_ming", "text": "hi", "session_id": "broken"})
+    frames = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    assert frames[-1]["type"] == "error"
+    assert not any(frame["type"] == "done" for frame in frames)
+    assert "private" not in response.text
+    assert main.SESSIONS["broken"]["li_ming"] == []
+    assert closed == [True]

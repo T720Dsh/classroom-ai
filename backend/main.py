@@ -363,7 +363,19 @@ async def chat_stream(req: ChatReq):
         if RUN_MODE == "local":
             stream = get_local_llm().create_chat_completion(messages=messages, max_tokens=80, stream=True)
             return (x.get("choices", [{}])[0].get("delta", {}).get("content") or "" for x in stream)
-        return iter([llm_chat(context, hist, req.text)])
+        stream = get_client().chat.completions.create(
+            model=LLM_MODEL, messages=messages, temperature=0.8, max_tokens=150, stream=True,
+        )
+        def openai_chunks():
+            try:
+                for chunk in stream:
+                    if chunk.choices:
+                        yield chunk.choices[0].delta.content or ""
+            finally:
+                close = getattr(stream, "close", None)
+                if close is not None:
+                    close()
+        return openai_chunks()
     async def generate():
         reply = ""
         try:
