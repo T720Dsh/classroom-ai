@@ -1,15 +1,15 @@
 // main.js — 入口
 import * as THREE from 'three';
-import { buildClassroom } from './scene.js?v=19';
-import { PhysicsWorld } from './physics.js?v=19';
-import { Player } from './player.js?v=19';
-import { buildAllNPCs } from './npc.js?v=19';
-import { Dialogue } from './dialogue.js?v=19';
-import { Audio } from './audio.js?v=19';
-import { createVisualTour } from './visual-tour.js';
-import { postJSON } from './api.js';
-import { chatStream } from './chat-stream.js';
-import { ChatRequest } from './chat-request.js';
+import { buildClassroom } from './scene.js?v=20';
+import { PhysicsWorld } from './physics.js?v=20';
+import { Player } from './player.js?v=20';
+import { buildAllNPCs } from './npc.js?v=20';
+import { Dialogue } from './dialogue.js?v=20';
+import { Audio } from './audio.js?v=20';
+import { createVisualTour } from './visual-tour.js?v=20';
+import { postJSON } from './api.js?v=20';
+import { chatStream } from './chat-stream.js?v=20';
+import { ChatRequest } from './chat-request.js?v=20';
 import * as CANNON from 'cannon-es';
 
 // ---------- 基础 ----------
