@@ -7,6 +7,7 @@ import { buildAllNPCs } from './npc.js?v=19';
 import { Dialogue } from './dialogue.js?v=19';
 import { Audio } from './audio.js?v=19';
 import { createVisualTour } from './visual-tour.js';
+import { postJSON } from './api.js';
 import * as CANNON from 'cannon-es';
 
 // ---------- 基础 ----------
@@ -81,12 +82,7 @@ let sessionId = null;
 
 // ---------- API ----------
 async function api(path, body) {
-  const r = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  return r.json();
+  return postJSON(path, body);
 }
 
 async function fetchState() {
@@ -183,6 +179,7 @@ function triggerEvent(desc, sfx) {
     showBubble(npc, line);
     showEventToast(npc.name, line);
   }).catch(e => {
+    if (seq !== eventReqSeq) return;
     eventToast.classList.add('hidden');
     console.warn('event', e);
   });
