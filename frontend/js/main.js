@@ -214,8 +214,8 @@ function startDialogue(npc) {
 
   dialogue.onSubmit = async (text) => {
     lastUserText = text;
-    const reqId = dialogue._requestId;
     dialogue.setGenerating();
+    const reqId = dialogue._requestId;
     npc.setExpression('thinking');
     try {
       const res = await api('/api/chat', { session_id: sessionId, npc: npc.id, text });
@@ -226,6 +226,7 @@ function startDialogue(npc) {
       if (!reply || /^[.。…\s]+$/.test(reply)) {
         reply = await _retryChat(npc.id, text, reqId);
       }
+      if (reqId !== dialogue._requestId || dialogue.currentNpc?.id !== npc.id) return;
       npc.guessExpression(reply);
       dialogue.showReply(reply);
     } catch (e) {

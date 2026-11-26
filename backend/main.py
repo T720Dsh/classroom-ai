@@ -8,17 +8,24 @@ Classroom AI — 后端
 import os
 import json
 import uuid
+import asyncio
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from personas import PERSONAS, EVENT_ROUTER_PROMPT
+if __package__:
+    from .personas import PERSONAS, EVENT_ROUTER_PROMPT
+    from .inference import run_call, run_stream
+else:
+    from personas import PERSONAS, EVENT_ROUTER_PROMPT
+    from inference import run_call, run_stream
 
 # ---------- 配置 ----------
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,30 +38,37 @@ PORT = int(os.getenv("PORT", "8000"))
 
 # 本地模型（llama-cpp-python）
 LOCAL_MODEL_PATH = os.getenv("LOCAL_MODEL_PATH", "").strip()
+LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", "30"))
+LLM_RETRIES = max(0, int(os.getenv("LLM_RETRIES", "1")))
+_REQUESTED_MODE = os.getenv("CLASSROOM_MODE", "auto").strip().lower()
 
 # 决定运行模式
-if LOCAL_MODEL_PATH and Path(LOCAL_MODEL_PATH).exists():
+if _REQUESTED_MODE in {"mock", "local", "openai"}:
+    RUN_MODE = _REQUESTED_MODE
+elif LOCAL_MODEL_PATH and Path(LOCAL_MODEL_PATH).exists():
     RUN_MODE = "local"
 elif LLM_API_KEY:
     RUN_MODE = "openai"
 else:
+    RUN_MODE = "mock"
+if RUN_MODE == "local" and not LOCAL_MODEL_PATH:
     RUN_MODE = "mock"
 
 print(f"[classroom-ai] 运行模式: {RUN_MODE}")
 
 # 本地模型懒加载
 _local_llm = None
+_local_llm_lock = threading.Lock()
+_generation_lock = threading.Lock()
 def get_local_llm():
     global _local_llm
     if _local_llm is None:
-        from llama_cpp import Llama
-        _local_llm = Llama(
-            model_path=LOCAL_MODEL_PATH,
-            n_ctx=2048,
-            n_threads=6,
-            n_gpu_layers=0,
-            verbose=False,
-        )
+        with _local_llm_lock:
+            if _local_llm is None:
+                from llama_cpp import Llama
+                _local_llm = Llama(
+                    model_path=LOCAL_MODEL_PATH, n_ctx=2048, n_threads=6,
+                    n_gpu_layers=0, verbose=False)
     return _local_llm
 
 # OpenAI client 懒加载
@@ -197,18 +211,16 @@ def is_good_reply(text: str) -> bool:
 
 
 # ---------- LLM 调用 ----------
-def _local_generate(messages: list, max_tokens: int = 80, temperature: float = 0.8) -> str:
-    llm = get_local_llm()
-    resp = llm.create_chat_completion(
-        messages=messages,
-        temperature=temperature,
-        top_p=0.9,
-        frequency_penalty=0.7,
-        presence_penalty=0.4,
-        max_tokens=max_tokens,
-    )
-    raw = resp["choices"][0]["message"]["content"] or ""
-    return clean_llm_output(raw)
+def _local_generate(messages: list, max_tokens: int = 80, temperature: float = 0.8, raw=False) -> str:
+    if not _generation_lock.acquire(timeout=LLM_TIMEOUT_SECONDS):
+        raise TimeoutError("model busy")
+    try:
+        resp = get_local_llm().create_chat_completion(messages=messages,
+            temperature=temperature, max_tokens=max_tokens)
+        text = resp["choices"][0]["message"]["content"] or ""
+        return text if raw else clean_llm_output(text)
+    finally:
+        _generation_lock.release()
 
 
 def llm_chat(system_prompt: str, history: List[dict], user_text: str) -> str:
@@ -230,7 +242,7 @@ def llm_chat(system_prompt: str, history: List[dict], user_text: str) -> str:
         else:
             return mock_reply(_id_from_system(system_prompt))
     except Exception as e:
-        return f"[LLM 调用失败: {e}]"
+        return "暂时没听清，请稍后再试。"
 
 def _id_from_system(system_prompt: str) -> str:
     for nid, p in PERSONAS.items():
@@ -256,13 +268,13 @@ def llm_event_react(event_desc: str) -> dict:
                 {"role": "user", "content": f"发生的事：{event_desc}"},
             ]
             if RUN_MODE == "local":
-                raw = _local_generate(messages, max_tokens=150, temperature=0.8)
+                raw = _local_generate(messages, max_tokens=150, temperature=0.8, raw=True)
             else:
                 client = get_client()
                 resp = client.chat.completions.create(
                     model=LLM_MODEL, messages=messages, temperature=0.8, max_tokens=150,
                 )
-                raw = clean_llm_output(resp.choices[0].message.content or "")
+                raw = resp.choices[0].message.content or ""
             data = None
             try:
                 raw_json = raw
@@ -303,17 +315,17 @@ app.add_middleware(
 
 
 class ChatReq(BaseModel):
-    session_id: Optional[str] = None
-    npc: str
-    text: str
+    session_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    npc: str = Field(min_length=1, max_length=64)
+    text: str = Field(min_length=1, max_length=2000)
 
 class EventReq(BaseModel):
-    session_id: Optional[str] = None
-    event: str
+    session_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    event: str = Field(min_length=1, max_length=1000)
 
 
 @app.post("/api/chat")
-def chat(req: ChatReq):
+async def chat(req: ChatReq):
     sid = req.session_id or uuid.uuid4().hex[:12]
     persona = PERSONAS.get(req.npc)
     if not persona:
@@ -324,18 +336,61 @@ def chat(req: ChatReq):
     if recent_events:
         context += "\n【你刚刚看到的教室事件】\n" + "\n".join(recent_events)
         context += "\n回答玩家时可以自然提到这些事，不要假装事件没有发生。"
-    reply = llm_chat(context, hist, req.text)
+    try:
+        reply = await run_call(lambda: llm_chat(context, list(hist), req.text), LLM_TIMEOUT_SECONDS)
+    except (TimeoutError, RuntimeError):
+        return JSONResponse({"error": "llm_unavailable", "retryable": True}, status_code=503)
     push_history(sid, req.npc, "user", req.text)
     push_history(sid, req.npc, "assistant", reply)
     return {"session_id": sid, "npc": req.npc, "name": persona["name"], "reply": reply}
 
+@app.post("/api/chat/stream")
+async def chat_stream(req: ChatReq):
+    sid = req.session_id or uuid.uuid4().hex[:12]
+    persona = PERSONAS.get(req.npc)
+    if not persona:
+        return JSONResponse({"error": "unknown npc"}, status_code=400)
+    hist = get_history(sid, req.npc)
+    recent_events = WORLD_EVENTS.get(sid, [])[-6:]
+    context = persona["system_prompt"]
+    if recent_events:
+        context += "\n【你刚刚看到的教室事件】\n" + "\n".join(recent_events)
+        context += "\n回答玩家时可以自然提到这些事，不要假装事件没有发生。"
+    messages = [{"role":"system", "content":context}, *hist, {"role":"user", "content":req.text}]
+    def factory():
+        if RUN_MODE == "mock":
+            return iter([mock_reply(req.npc)])
+        if RUN_MODE == "local":
+            stream = get_local_llm().create_chat_completion(messages=messages, max_tokens=80, stream=True)
+            return (x.get("choices", [{}])[0].get("delta", {}).get("content") or "" for x in stream)
+        return iter([llm_chat(context, hist, req.text)])
+    async def generate():
+        reply = ""
+        try:
+            async for chunk in run_stream(factory, LLM_TIMEOUT_SECONDS):
+                if chunk:
+                    reply += chunk
+                    yield "data: " + json.dumps({"type":"delta","text":chunk}, ensure_ascii=False) + "\n\n"
+            reply = clean_llm_output(reply) or "暂时没有回答。"
+            push_history(sid, req.npc, "user", req.text)
+            push_history(sid, req.npc, "assistant", reply)
+            yield "data: " + json.dumps({"type":"done","session_id":sid,"npc":req.npc,"name":persona["name"],"reply":reply}, ensure_ascii=False) + "\n\n"
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            yield "data: " + json.dumps({"type":"error","code":"llm_unavailable","retryable":True}, ensure_ascii=False) + "\n\n"
+    return StreamingResponse(generate(), media_type="text/event-stream", headers={"Cache-Control":"no-cache"})
+
 
 @app.post("/api/event")
-def event_react(req: EventReq):
+async def event_react(req: EventReq):
     sid = req.session_id or uuid.uuid4().hex[:12]
     WORLD_EVENTS.setdefault(sid, []).append(req.event)
     WORLD_EVENTS[sid] = WORLD_EVENTS[sid][-10:]
-    result = llm_event_react(req.event)
+    try:
+        result = await run_call(lambda: llm_event_react(req.event), LLM_TIMEOUT_SECONDS)
+    except (TimeoutError, RuntimeError):
+        return JSONResponse({"error": "llm_unavailable", "retryable": True}, status_code=503)
     rid = result["responder"]
     persona = PERSONAS.get(rid)
     push_history(sid, rid, "user", f"[场景事件] {req.event}")
@@ -350,13 +405,9 @@ def event_react(req: EventReq):
 
 @app.get("/api/state")
 def state():
-    return {
-        "llm_mode": RUN_MODE,
-        "model": LLM_MODEL if RUN_MODE == "openai" else (LOCAL_MODEL_PATH or None),
-    }
+    return {"llm_mode": RUN_MODE, "model": LLM_MODEL if RUN_MODE == "openai" else (LOCAL_MODEL_PATH or None)}
 
 
-# ---------- 静态前端 ----------
 FRONTEND = ROOT / "frontend"
 if FRONTEND.exists():
     @app.get("/")
@@ -365,8 +416,8 @@ if FRONTEND.exists():
 
     @app.get("/static/{path:path}")
     def static_no_cache(path: str):
-        full = FRONTEND / path
-        if full.exists() and full.is_file():
+        full = (FRONTEND / path).resolve()
+        if full.is_relative_to(FRONTEND.resolve()) and full.exists() and full.is_file():
             return FileResponse(full, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
         return JSONResponse({"error": "not found"}, status_code=404)
 

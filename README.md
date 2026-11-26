@@ -6,15 +6,17 @@
 ## 快速开始
 
 ```powershell
-# 1. 安装依赖（已装过可跳过）
-pip install -r requirements.txt
-pip install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+# 使用独立环境，避免依赖系统 python / WindowsApps 存根
+# 首次运行自动创建 .venv；-Install 安装/更新基础 Web 依赖
+.\start.ps1 -Install -Mock
 
-# 2. 确认模型路径（.env 已配好）
-# 默认: D:/projects/models/qwen2.5-3b-instruct-q4_k_m.gguf
+# 本地模型模式还需单独安装预编译推理库（不自动从源码构建）
+.\.venv\Scripts\python.exe -m pip install llama-cpp-python==0.3.2 --only-binary=llama-cpp-python --index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
-# 3. 启动
-python backend/main.py
+# 确认 .env 中 LOCAL_MODEL_PATH 指向现有 GGUF，退出 mock 后启动
+.\start.ps1
+# 等价命令：.\.venv\Scripts\python.exe backend/main.py
+# 其他机器可用 -Python 指定可用 Python 3.13 解释器
 ```
 
 浏览器打开 **http://127.0.0.1:8000**

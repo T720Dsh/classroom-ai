@@ -35,6 +35,10 @@ dist/
 build/
 *.egg-info/
 
+# Local validation artifacts
+.pytest_cache/
+artifacts/
+
 # Logs
 *.log
 *.png
