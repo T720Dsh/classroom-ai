@@ -110,3 +110,29 @@ def test_openai_stream_failure_closes_and_never_commits_partial_history(monkeypa
     assert "private" not in response.text
     assert main.SESSIONS["broken"]["li_ming"] == []
     assert closed == [True]
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_local_stream_closes_underlying_generator(monkeypatch, fail):
+    closed = []
+    class FakeStream:
+        def __iter__(self):
+            yield {"choices": []}
+            yield {"choices": [{"delta": {"content": "你好"}}]}
+            if fail:
+                raise ValueError("private native path")
+        def close(self):
+            closed.append(True)
+    class FakeModel:
+        def create_chat_completion(self, **kwargs):
+            assert kwargs["stream"] is True
+            return FakeStream()
+    monkeypatch.setattr(main, "RUN_MODE", "local")
+    monkeypatch.setattr(main, "get_local_llm", lambda: FakeModel())
+    response = TestClient(app).post("/api/chat/stream", json={"npc": "li_ming", "text": "hi", "session_id": "localclose"})
+    frames = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    assert closed == [True]
+    assert frames[-1]["type"] == ("error" if fail else "done")
+    assert "private" not in response.text
+    if fail:
+        assert main.SESSIONS["localclose"]["li_ming"] == []

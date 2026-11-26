@@ -362,7 +362,17 @@ async def chat_stream(req: ChatReq):
             return iter([mock_reply(req.npc)])
         if RUN_MODE == "local":
             stream = get_local_llm().create_chat_completion(messages=messages, max_tokens=80, stream=True)
-            return (x.get("choices", [{}])[0].get("delta", {}).get("content") or "" for x in stream)
+            def local_chunks():
+                try:
+                    for chunk in stream:
+                        choices = chunk.get("choices", [])
+                        if choices:
+                            yield choices[0].get("delta", {}).get("content") or ""
+                finally:
+                    close = getattr(stream, "close", None)
+                    if close is not None:
+                        close()
+            return local_chunks()
         stream = get_client().chat.completions.create(
             model=LLM_MODEL, messages=messages, temperature=0.8, max_tokens=150, stream=True,
         )

@@ -37,15 +37,19 @@ async def run_stream(factory, timeout):
                 if cancelled.is_set():
                     break
                 publish("delta", value)
-            publish("done", None)
+            terminal = "done"
         except Exception:
-            publish("error", None)
+            terminal = "error"
         finally:
             try:
                 if iterator is not None and hasattr(iterator, "close"):
                     iterator.close()
+            except Exception:
+                terminal = "error"
             finally:
                 _slot.release()
+        # Success is visible only after iterator cleanup has actually succeeded.
+        publish(terminal, None)
     try:
         threading.Thread(target=worker, daemon=True, name="classroom-inference").start()
     except Exception:

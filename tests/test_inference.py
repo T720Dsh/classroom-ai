@@ -85,3 +85,19 @@ def test_worker_error_is_sanitized_and_slot_recovers():
             await run_call(fail, 1)
         assert await run_call(lambda: 42, 1) == 42
     asyncio.run(check())
+
+
+def test_iterator_close_error_is_sanitized_and_slot_recovers():
+    class BadClose:
+        def __iter__(self):
+            return self
+        def __next__(self):
+            raise StopIteration
+        def close(self):
+            raise ValueError("private cleanup details")
+    async def check():
+        with pytest.raises(RuntimeError, match="^inference unavailable$"):
+            async for _ in run_stream(BadClose, 1):
+                pass
+        assert await run_call(lambda: "recovered", 1) == "recovered"
+    asyncio.run(check())
