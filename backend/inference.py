@@ -1,5 +1,6 @@
 """Bounded daemon worker: timeouts never release an active native model slot."""
 import asyncio
+import math
 import queue
 import threading
 import time
@@ -7,7 +8,14 @@ import time
 _slot = threading.BoundedSemaphore(1)
 
 async def run_stream(factory, timeout):
+    # Validate before acquiring the native slot or starting any worker.
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+        raise ValueError("timeout must be finite and positive")
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("timeout must be finite and positive")
     deadline = time.monotonic() + timeout
+    if not math.isfinite(deadline):
+        raise ValueError("timeout deadline overflow")
     while not _slot.acquire(blocking=False):
         if time.monotonic() >= deadline:
             raise TimeoutError("inference busy")
@@ -38,7 +46,12 @@ async def run_stream(factory, timeout):
                     iterator.close()
             finally:
                 _slot.release()
-    threading.Thread(target=worker, daemon=True, name="classroom-inference").start()
+    try:
+        threading.Thread(target=worker, daemon=True, name="classroom-inference").start()
+    except Exception:
+        # No worker owns the semaphore if thread creation failed.
+        _slot.release()
+        raise RuntimeError("inference worker unavailable") from None
     try:
         while True:
             if time.monotonic() >= deadline:

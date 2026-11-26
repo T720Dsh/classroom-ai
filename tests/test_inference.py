@@ -2,6 +2,7 @@
 import asyncio
 import threading
 import pytest
+from backend import inference
 from backend.inference import run_call, run_stream
 
 
@@ -50,6 +51,29 @@ def test_first_chunk_arrives_before_generation_finishes_and_close_recovers():
             await stream.aclose()
         assert await run_call(lambda: "next", 1) == "next"
         assert finished.is_set()
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf"), -float("inf"), True, None, "1"])
+def test_invalid_deadline_never_starts_work(timeout):
+    async def check():
+        called = threading.Event()
+        with pytest.raises(ValueError):
+            await run_call(lambda: called.set(), timeout)
+        assert not called.is_set()
+        assert await run_call(lambda: "still available", 1) == "still available"
+    asyncio.run(check())
+
+
+def test_thread_start_failure_does_not_leak_slot(monkeypatch):
+    def failed_start(_thread):
+        raise OSError("private diagnostic")
+    async def check():
+        with monkeypatch.context() as patch:
+            patch.setattr(inference.threading.Thread, "start", failed_start)
+            with pytest.raises(RuntimeError, match="^inference worker unavailable$"):
+                await run_call(lambda: "never started", 1)
+        assert await run_call(lambda: "recovered", 1) == "recovered"
     asyncio.run(check())
 
 
