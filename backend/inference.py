@@ -20,6 +20,7 @@ async def run_stream(factory, timeout):
         if time.monotonic() >= deadline:
             raise TimeoutError("inference busy")
         await asyncio.sleep(0.01)
+    # A bounded queue prevents an abandoned client from growing memory without limit.
     out = queue.Queue(maxsize=128)
     cancelled = threading.Event()
     def publish(kind, value):

@@ -1,5 +1,5 @@
 # Classroom AI P0 current validation
 
-Current clean main is ahead origin by11 before this cache-only fix; all frontend module imports and index stylesheet now use cache version v=20 instead of mixing old v=19 and unversioned modules. This prevents browser HMR/cache from running stale transport or dialogue lifecycle code.
+Current main is ahead origin by14. Frontend modules/index stylesheet use cache version v=20 to avoid mixed stale lifecycle code. Input request models reject empty/oversized text/events and invalid session IDs before inference.
 
-Validation: node syntax checks main/dialogue; Node protocol/lifecycle suites19 passed; Python backend pytest23 passed, including ChatReq/EventReq length, shape and session-id boundary rejection. No external provider/network/API key, native GGUF model, asset import or gameplay state-machine change. Default UI remains stable JSON chat; `?streamChat=1` is opt-in preview. C1 gameplay A/B/C remains unselected.
+Validation: Node protocol/lifecycle suites19 passed; Python pytest23 passed. Inference uses one bounded native slot, deadline validation, bounded queue(maxsize128), iterator cleanup before success terminal, sanitized errors, and no semaphore leak on thread-start/close failure. No external provider/network/API key, native GGUF model, asset import or gameplay state-machine change. Default UI is stable JSON chat; ?streamChat=1 is opt-in preview. C1 gameplay A/B/C remains unselected.
