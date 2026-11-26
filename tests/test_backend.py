@@ -18,6 +18,15 @@ def test_chat_event_and_stream():
     assert stream.status_code == 200
     assert "delta" in stream.text and "done" in stream.text
 
+def test_request_size_and_shape_limits():
+    client = TestClient(app)
+    assert client.post("/api/chat", json={"npc":"li_ming","text":""}).status_code == 422
+    assert client.post("/api/chat", json={"npc":"li_ming","text":"x"*2001}).status_code == 422
+    assert client.post("/api/event", json={"event":"x"*1001}).status_code == 422
+    assert client.post("/api/chat", json={"npc":"li_ming","text":"hi","session_id":"bad value"}).status_code == 422
+    assert client.post("/api/chat", json={"npc":"li_ming","text":"hi","session_id":123}).status_code == 422
+
+
 def test_invalid_session_and_static_traversal():
     client = TestClient(app)
     assert client.post("/api/chat", json={"npc": "li_ming", "text": "hi", "session_id": "../bad"}).status_code == 422
