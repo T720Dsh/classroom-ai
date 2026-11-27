@@ -92,6 +92,12 @@ export class RelationshipPanel {
     for (const label of this.root.querySelectorAll("[data-bond-goal]")) { const bond=s?.relationships[label.dataset.bondGoal]??0; label.textContent=bond>=20?"已达本周目标":`距离目标还差 ${20-bond} 点`; }
     const ending = this.root.querySelector("[data-ending]");
     ending.textContent = s?.ending ? (s.ending === "connected" ? "本周结算：建立班级联系" : "本周结算：还需要更多支持") : "目标：七日内与三位同学各建立20点关系，压力不高于60。";
+    if (s?.ending) {
+      const missing = Object.entries(names).filter(([id]) => (s.relationships[id] ?? 0) < 20)
+        .map(([id, name]) => `${name}还差 ${20 - (s.relationships[id] ?? 0)} 点`);
+      if (s.stress > 60) missing.push(`压力超出 ${s.stress - 60} 点`);
+      ending.textContent += missing.length ? `。下周建议：${missing.join("；")}` : "。三位同学目标均已达到，压力也保持在范围内。";
+    }
     for (const button of this.root.querySelectorAll("[data-action], [data-day]")) {
       const option = button.dataset?.action ? s?.action_options?.[button.dataset.npc]?.[button.dataset.action] : null;
       button.disabled = this.busy || this.needsRefresh || !s || !!s.ending || (!!button.dataset?.action && !option?.enabled);
