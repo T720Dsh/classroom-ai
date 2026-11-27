@@ -1,0 +1,3 @@
+# Browser smoke evidence
+
+Date: 2026-11-27 Asia/Shanghai. A temporary local uvicorn process was started on127.0.0.1:8091 from this workspace and stopped after verification. HTTP GET / returned200 and contained start-relations-btn; static school-theme.css returned200. Isolated Google Chrome headless (separate D:/ue-temp/classroom-browser-177 profile) loaded the page, produced a real Three.js canvas (758x482, data-engine=three.js r160), mode badge “本地 LLM”, and help overlay DOM. Chrome stderr was empty. This proves local page/module startup and DOM presence, not physical mouse/IME, screenshot visual acceptance, backend model quality or shipping readiness. No user browser profile or system settings changed.
