@@ -137,6 +137,7 @@ export class RelationshipPanel {
       const reasons = {used_today:"今天已执行", not_enough_energy:"行动能量不足", week_completed:"本周已结算"};
       button.title = option ? (reasons[option.reason] || "") : "";
     }
+    for (const button of this.root.querySelectorAll("[data-chat]")) button.disabled = this.busy;
     const importButton = this.root.querySelector("[data-import]");
     if (importButton) importButton.disabled = this.busy;
     const exportButton = this.root.querySelector("[data-export]");
