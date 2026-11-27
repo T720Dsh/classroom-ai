@@ -57,3 +57,14 @@ test("successful action shows rule reaction and notifies the NPC view",async()=>
  await panel.request("action",{npc:"li_ming",action:"help"});
  assert.deepEqual(seen,reaction);assert.equal(root.querySelector("[data-message]").textContent,"谢谢帮忙");
 });
+
+test("NPC presentation error never reports a committed action as failed or retries it",async()=>{
+ const root=fixture();let calls=0;
+ const committed={day:1,energy:4,stress:15,relationships:{li_ming:10},ending:null};
+ const panel=new RelationshipPanel(root,"sid",()=>{},async()=>{calls++;return {session_id:"sid",state:committed,reaction:{npc:"li_ming",line:"thanks",expression:"happy"}};});
+ panel.onReaction=()=>{throw Error("renderer unavailable");};
+ await panel.request("action",{npc:"li_ming",action:"help"});
+ assert.equal(calls,1);assert.equal(panel.state,committed);assert.equal(panel.busy,false);
+ assert.match(root.querySelector("[data-message]").textContent,/行动已完成/);
+ assert.ok(!root.querySelector("[data-message]").textContent.includes("操作未完成"));
+});

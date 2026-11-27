@@ -51,7 +51,11 @@ export class RelationshipPanel {
       if (result.session_id !== this.sessionId) throw new Error("session mismatch");
       this.state = result.state;
       message.textContent = result.reaction?.line || "";
-      if (endpoint === "action" && result.reaction) this.onReaction?.(result.reaction);
+      if (endpoint === "action" && result.reaction) {
+        // The server already committed this action; presentation failure must not imply retry.
+        try { this.onReaction?.(result.reaction); }
+        catch { message.textContent = "行动已完成，角色反馈暂不可用；请勿重复执行。"; }
+      }
     } catch {
       message.textContent = "操作未完成：可能今日已执行或能量不足。可关闭重开刷新，请勿连续点击。";
     } finally { this.busy = false; this.render(); }
