@@ -59,3 +59,7 @@ test("mouse Send uses submission guard and IME Enter only confirms composition",
  d.input.value="duplicate";d.sendBtn.events.click();assert.equal(submissions.length,1);
  d.state="ready";d.input.events.keydown(event(false,13));assert.deepEqual(submissions,["你好","duplicate"]);
 });
+
+test("closing unfinished dialogue resets NPC expression, chat lock and indicators",()=>{
+ const d=fixture();let chat=[];const npc={setExpression:x=>chat.push(x)};d.camera.getWorldDirection=v=>Object.assign(v,{x:0,y:0,z:-1});d.currentNpc=npc;d.player.setChatOpen=x=>chat.push("chat:"+x);d.setGenerating();d.close();assert.deepEqual(chat,["neutral","chat:false"]);
+});

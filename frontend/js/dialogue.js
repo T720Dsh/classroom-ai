@@ -215,6 +215,7 @@ export class Dialogue {
     this.player.pitch = Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1));
     this.state = STATE.CLOSED;
     this.active = false;
+    this.currentNpc?.setExpression?.("neutral");
     this.currentNpc = null;
     this.box.classList.add('hidden');
     this.camGoalPos = null;
@@ -223,6 +224,9 @@ export class Dialogue {
     this.input.value = '';
     // Leave cursor free after close; canvas click is the explicit resume action.
     this.player.keys = {};
+    this.player.setChatOpen?.(false);
+    this._showThinking(false);
+    this._showRetry(false);
   }
 
   update(dt) {
