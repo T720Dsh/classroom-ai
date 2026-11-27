@@ -1,5 +1,6 @@
 """Deterministic direction-B vertical slice. Model text never changes these rules."""
 from dataclasses import dataclass, field, replace
+from types import MappingProxyType
 
 NPCS = ("li_ming", "zhang_xue", "chen_hao")
 ACTIONS = {"talk": (5, -2, 1), "help": (10, -5, 2), "disrupt": (-12, 12, 1)}
@@ -12,6 +13,11 @@ class ClassDay:
     relationships: dict = field(default_factory=lambda: {npc: 0 for npc in NPCS})
     used: frozenset = frozenset()
     ending: str | None = None
+
+    def __post_init__(self):
+        # Frozen dataclasses do not freeze nested containers: detach every input.
+        object.__setattr__(self, "relationships", MappingProxyType(dict(self.relationships)))
+        object.__setattr__(self, "used", frozenset(self.used))
 
     def snapshot(self):
         return {"day": self.day, "energy": self.energy, "stress": self.stress,

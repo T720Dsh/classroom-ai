@@ -52,3 +52,20 @@ def test_snapshot_action_options_follow_authoritative_rules():
     assert state.snapshot()["action_options"]["li_ming"]["talk"]["reason"] == "not_enough_energy"
     tomorrow = next_day(state)
     assert tomorrow.snapshot()["action_options"]["li_ming"]["help"]["enabled"]
+
+def test_state_detaches_inputs_and_prevents_nested_mutation():
+    bonds = {npc: 0 for npc in NPCS}
+    used = set()
+    state = ClassDay(relationships=bonds, used=used)
+    bonds["li_ming"] = 99
+    used.add(("li_ming", "help"))
+    assert state.relationships["li_ming"] == 0
+    assert not state.used
+    with pytest.raises(TypeError):
+        state.relationships["li_ming"] = 99
+    helped = act(state, "li_ming", "help")
+    tomorrow = next_day(helped)
+    assert helped.relationships["li_ming"] == tomorrow.relationships["li_ming"] == 10
+    with pytest.raises(TypeError):
+        tomorrow.relationships["li_ming"] = -100
+    assert state.relationships["li_ming"] == 0
