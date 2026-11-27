@@ -149,6 +149,12 @@ function getAllPickables() {
 }
 
 function pick() {
+  if (player.isInputBlocked() || !player.locked) {
+    hovered = null; setHover(null);
+    document.getElementById("crosshair").classList.add("hidden");
+    return;
+  }
+  document.getElementById("crosshair").classList.remove("hidden");
   raycaster.setFromCamera(center, camera);
   const targets = getAllPickables();
   const hits = raycaster.intersectObjects(targets, true);
