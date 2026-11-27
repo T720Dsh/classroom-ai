@@ -1,9 +1,15 @@
 import { postJSON } from "./api.js?v=21";
 
 export class RelationshipPanel {
-  constructor(root, sessionId, onOpen, api = postJSON) {
+  constructor(root, sessionId, onOpen, api = postJSON, startNewWeek = null) {
     this.root = root; this.sessionId = sessionId; this.onOpen = onOpen; this.api = api;
     this.busy = false; this.state = null;
+    root.querySelector("[data-restart]")?.addEventListener("click", () => {
+      if (this.busy || !this.state?.ending || !startNewWeek) return;
+      this.sessionId = startNewWeek();
+      this.state = null;
+      this.request("state");
+    });
     root.querySelector("[data-close]").addEventListener("click", () => this.close());
     root.querySelector("[data-day]").addEventListener("click", () => this.request("day"));
     root.addEventListener("keydown", e => {
@@ -63,6 +69,8 @@ export class RelationshipPanel {
       const reasons = {used_today:"今天已执行", not_enough_energy:"行动能量不足", week_completed:"本周已结算"};
       button.title = option ? (reasons[option.reason] || "") : "";
     }
+    const restart = this.root.querySelector("[data-restart]");
+    if (restart) { restart.hidden = !s?.ending; restart.disabled = this.busy || !s?.ending; }
     this.root.querySelector("[data-day]").textContent = s?.day === 7 ? "结算本周" : "结束今天 → 下一天";
   }
 }

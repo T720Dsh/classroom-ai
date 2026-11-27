@@ -12,7 +12,7 @@ import { chatStream } from './chat-stream.js?v=20';
 import { ChatRequest } from './chat-request.js?v=20';
 import * as CANNON from 'cannon-es';
 import { RelationshipPanel } from './relationship-panel.js?v=21';
-import { restoreSession } from './session.js?v=22';
+import { restoreSession, newWeekSession } from './session.js?v=23';
 
 // ---------- 基础 ----------
 const canvas = document.getElementById('game-canvas');
@@ -95,6 +95,9 @@ document.getElementById("session-status").textContent = session.retained
 const relationshipPanel = new RelationshipPanel(document.getElementById("relationships-panel"), sessionId, () => {
   player.keys = {};
   if (document.pointerLockElement) document.exitPointerLock();
+}, postJSON, () => {
+  sessionId = newWeekSession(sessionStorageForTab, () => globalThis.crypto.randomUUID());
+  return sessionId;
 });
 player.isInputBlocked = () => dialogue.active || relationshipPanel.active ||
   !document.getElementById("start-menu").classList.contains("hidden") ||
