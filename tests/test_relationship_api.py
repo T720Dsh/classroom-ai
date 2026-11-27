@@ -82,3 +82,16 @@ def test_seven_day_success_through_public_api_and_new_week_isolation(monkeypatch
     assert fresh["day"] == 1 and fresh["energy"] == 6 and fresh["ending"] is None
     assert all(value == 0 for value in fresh["relationships"].values())
     assert client.post("/api/relationships/state", json=body).json()["state"] == finished
+
+def test_stale_day_requests_do_not_advance_or_consume_new_day_actions():
+    client = TestClient(main.app)
+    body = {"session_id":"stale-day", "expected_day":1}
+    first = client.post("/api/relationships/day", json=body)
+    assert first.status_code == 200 and first.json()["state"]["day"] == 2
+    before = main.RELATIONSHIPS[body["session_id"]].snapshot()
+    assert client.post("/api/relationships/day", json=body).status_code == 409
+    assert client.post("/api/relationships/action", json={**body,"npc":"li_ming","action":"help"}).status_code == 409
+    assert main.RELATIONSHIPS[body["session_id"]].snapshot() == before
+    assert client.post("/api/relationships/action", json={**body,"expected_day":2,"npc":"li_ming","action":"help"}).status_code == 200
+    assert client.post("/api/relationships/day", json={**body,"expected_day":True}).status_code == 422
+    assert client.post("/api/relationships/day", json={**body,"expected_day":8}).status_code == 422

@@ -325,6 +325,7 @@ class RelationshipReq(BaseModel):
     session_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     npc: str = Field(default="", max_length=64)
     action: str = Field(default="", max_length=16)
+    expected_day: Optional[int] = Field(default=None, ge=1, le=7, strict=True)
 
 class EventReq(BaseModel):
     session_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
@@ -435,6 +436,8 @@ def relationship_action(req: RelationshipReq):
     with _relationship_lock:
         state = RELATIONSHIPS.get(req.session_id, ClassDay())
         try:
+            if req.expected_day is not None and req.expected_day != state.day:
+                raise ValueError("day changed; refresh state before acting")
             updated = act(state, req.npc, req.action)
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=409)
@@ -451,6 +454,8 @@ def relationship_day(req: RelationshipReq):
     with _relationship_lock:
         state = RELATIONSHIPS.get(req.session_id, ClassDay())
         try:
+            if req.expected_day is not None and req.expected_day != state.day:
+                raise ValueError("day changed; refresh state before advancing")
             updated = next_day(state)
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=409)

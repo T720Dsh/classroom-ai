@@ -52,7 +52,7 @@ export class RelationshipPanel {
     const message = this.root.querySelector("[data-message]");
     message.textContent = "正在更新…";
     try {
-      const result = await this.api("/api/relationships/" + endpoint, {session_id: this.sessionId, ...action});
+      const result = await this.api("/api/relationships/" + endpoint, {session_id: this.sessionId, ...(endpoint !== "state" && this.state ? {expected_day: this.state.day} : {}), ...action});
       if (result.session_id !== this.sessionId) throw new Error("session mismatch");
       this.state = result.state;
       this.needsRefresh = false;
