@@ -395,18 +395,27 @@ document.addEventListener('keydown', (e) => {
     }
   }
   if (e.code === 'Escape' && dialogue.active) dialogue.close();
+
   if (e.code === 'KeyM') {
     const m = audio.toggleMute();
     document.getElementById('mute-btn').textContent = m ? '🔇' : '🔊';
   }
 });
 
-document.getElementById('help-close').addEventListener('click', () => {
+function closeHelp() {
   document.getElementById('help-overlay').classList.add('hidden');
+  player.keys = {};
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('help-btn').focus();
   audio.startBGM();
-});
+}
+document.getElementById('help-close').addEventListener('click', closeHelp);
+document.getElementById('help-overlay').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHelp(); } });
 document.getElementById('help-btn').addEventListener('click', () => {
   document.getElementById('help-overlay').classList.remove('hidden');
+  player.keys = {};
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('help-close').focus();
 });
 document.getElementById('exit-btn').addEventListener('click', () => {
   if (dialogue.active) dialogue.close();
