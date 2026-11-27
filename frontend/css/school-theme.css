@@ -6,7 +6,7 @@
 #start-menu .subtitle,#start-menu .menu-help{color:#526781}
 #start-btn{background:var(--school-blue);color:white;border-radius:12px;box-shadow:0 4px 0 #173c5a}
 #start-menu .menu-card,.help-card{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
-#help-overlay{padding:16px}
+#help-overlay{z-index:220;padding:16px}
 #start-relations-btn{display:block;margin:18px auto 0;padding:12px 18px;min-height:44px;max-width:100%;border:1px solid #769bb7;border-radius:12px;background:var(--school-paper);color:var(--school-blue);font:inherit;cursor:pointer}
 #top-bar{flex-wrap:wrap;gap:8px}
 #mode-badge{background:var(--school-paper);color:var(--school-ink);border:1px solid var(--school-line);box-shadow:var(--school-shadow)}
