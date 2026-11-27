@@ -23,9 +23,11 @@ from pydantic import BaseModel, Field
 if __package__:
     from .personas import PERSONAS, EVENT_ROUTER_PROMPT
     from .inference import run_call, run_stream
+    from .relationships import ClassDay, act, next_day
 else:
     from personas import PERSONAS, EVENT_ROUTER_PROMPT
     from inference import run_call, run_stream
+    from relationships import ClassDay, act, next_day
 
 # ---------- 配置 ----------
 ROOT = Path(__file__).resolve().parent.parent
@@ -319,6 +321,11 @@ class ChatReq(BaseModel):
     npc: str = Field(min_length=1, max_length=64)
     text: str = Field(min_length=1, max_length=2000)
 
+class RelationshipReq(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    npc: str = Field(default="", max_length=64)
+    action: str = Field(default="", max_length=16)
+
 class EventReq(BaseModel):
     session_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     event: str = Field(min_length=1, max_length=1000)
@@ -403,6 +410,37 @@ async def chat_stream(req: ChatReq):
             yield "data: " + json.dumps({"type":"error","code":"llm_unavailable","retryable":True}, ensure_ascii=False) + "\n\n"
     return StreamingResponse(generate(), media_type="text/event-stream", headers={"Cache-Control":"no-cache"})
 
+
+RELATIONSHIPS: Dict[str, ClassDay] = {}
+_relationship_lock = threading.Lock()
+
+@app.post("/api/relationships/state")
+def relationship_state(req: RelationshipReq):
+    with _relationship_lock:
+        state = RELATIONSHIPS.get(req.session_id, ClassDay())
+        return {"session_id": req.session_id, "state": state.snapshot()}
+
+@app.post("/api/relationships/action")
+def relationship_action(req: RelationshipReq):
+    with _relationship_lock:
+        state = RELATIONSHIPS.get(req.session_id, ClassDay())
+        try:
+            updated = act(state, req.npc, req.action)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=409)
+        RELATIONSHIPS[req.session_id] = updated
+        return {"session_id": req.session_id, "state": updated.snapshot()}
+
+@app.post("/api/relationships/day")
+def relationship_day(req: RelationshipReq):
+    with _relationship_lock:
+        state = RELATIONSHIPS.get(req.session_id, ClassDay())
+        try:
+            updated = next_day(state)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=409)
+        RELATIONSHIPS[req.session_id] = updated
+        return {"session_id": req.session_id, "state": updated.snapshot()}
 
 @app.post("/api/event")
 async def event_react(req: EventReq):
