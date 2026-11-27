@@ -399,6 +399,16 @@ document.getElementById('help-close').addEventListener('click', () => {
 document.getElementById('help-btn').addEventListener('click', () => {
   document.getElementById('help-overlay').classList.remove('hidden');
 });
+document.getElementById('exit-btn').addEventListener('click', () => {
+  if (dialogue.active) dialogue.close();
+  relationshipPanel.close(); player.keys = {};
+  streamedChat.cancel(); dialogue._requestId++; eventReqSeq++;
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('help-overlay').classList.add('hidden');
+  document.getElementById('start-menu').classList.remove('hidden');
+  document.getElementById('start-btn').focus();
+});
+
 document.getElementById('mute-btn').addEventListener('click', () => {
   const m = audio.toggleMute();
   document.getElementById('mute-btn').textContent = m ? '🔇' : '🔊';
