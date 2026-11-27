@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const three='export class Object3D {}';
+const three='export class Object3D {} export class Vector3 {} export const MathUtils={clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};';
 const source=(await readFile(new URL('../frontend/js/dialogue.js',import.meta.url),'utf8')).replace("'three'",JSON.stringify('data:text/javascript;base64,'+Buffer.from(three).toString('base64')));
 const {Dialogue}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 function element(){const hidden=new Set();return {textContent:'',value:'',disabled:false,focus(){},addEventListener(){},classList:{add:x=>hidden.add(x),remove:x=>hidden.delete(x),toggle(x,on){if(on)hidden.add(x);else hidden.delete(x);},contains:x=>hidden.has(x)}};}
@@ -40,4 +40,12 @@ test('delayed focus cannot steal focus after generation or NPC switch', t => {
  timers.shift()();assert.equal(focused,2);
  d.showOpening('closing');d.active=false;
  timers.shift()();assert.equal(focused,2);
+});
+
+test("closing dialogue cancels work and leaves cursor unlocked",()=>{
+ const d=fixture();let locks=0,cancelled=0;
+ document.getElementById("game-canvas").requestPointerLock=()=>locks++;
+ d.camera.getWorldDirection=v=>Object.assign(v,{x:0,y:0,z:-1});
+ d.player.keys={KeyW:true};d.active=true;d.onCancel=()=>cancelled++;
+ d.close();assert.equal(locks,0);assert.equal(cancelled,1);assert.equal(d.active,false);assert.deepEqual(d.player.keys,{});
 });

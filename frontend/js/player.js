@@ -58,9 +58,8 @@ export class Player {
     this._chatOpen = open;
     if (open && this.locked) {
       document.exitPointerLock();
-    } else if (!open) {
-      this.dom.requestPointerLock();
     }
+    this.keys = {};
   }
 
   setDynamicColliders(getColliders) {

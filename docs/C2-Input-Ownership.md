@@ -1,5 +1,5 @@
 # Classroom panel/input ownership
 
-Player keyboard and mouse look now respect the shared UI blocker (dialogue, relationships, start and help overlays). Gameplay keys are ignored while pointer unlocked or typing in inputs; unlock and window blur clear held keys. Canvas click cannot recapture pointer lock while a modal UI is active. Main loop also respects the blocker. Closing relationship panel with Esc clears held keys, and returning to game remains an explicit canvas click.
+Player keyboard and mouse look respect the shared UI blocker (dialogue, relationships, start and help overlays). Gameplay keys are ignored while pointer unlocked or typing; unlock and blur clear held keys. Modal canvas clicks cannot recapture pointer lock. The relationship panel Escape path clears keys. Dialogue close now leaves cursor unlocked and clears player keys; the next explicit canvas click resumes pointer lock.
 
-Node22 tests and Python29 tests pass. New Player DOM-event test checks unlocked keys, modal mouse-look suppression, no lock recapture, and blur/unlock key reset. This is synthetic event coverage, not browser physical mouse/visual acceptance. Known follow-up: dialogue.close still has its older explicit pointer-lock request path, and modal focus trapping/navigation need unified handling.
+Node23 tests and Python29 tests pass. New dialogue close test verifies cancel callback, no implicit pointer-lock request and cleared keys; player DOM test verifies modal suppression/unlock/blur. Browser physical mouse and focus-ring inspection remain pending.

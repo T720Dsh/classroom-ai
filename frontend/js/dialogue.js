@@ -219,7 +219,8 @@ export class Dialogue {
     this.camGoalLook = null;
     this.input.disabled = false;
     this.input.value = '';
-    document.getElementById('game-canvas').requestPointerLock();
+    // Leave cursor free after close; canvas click is the explicit resume action.
+    this.player.keys = {};
   }
 
   update(dt) {

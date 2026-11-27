@@ -13,5 +13,5 @@ test("player input ignores overlays and clears keys after unlock or focus loss",
  document.pointerLockElement=dom;events.pointerlockchange();events.keydown({code:"KeyW"});assert.equal(p.keys.KeyW,true);
  blocked=true;events.keydown({code:"KeyA"});assert.equal(p.keys.KeyA,undefined);const yaw=p.yaw;events.mousemove({movementX:50,movementY:50});assert.equal(p.yaw,yaw);
  document.pointerLockElement=null;events.pointerlockchange();assert.deepEqual(p.keys,{});events.click();assert.equal(locks,0);
- blocked=false;events.click();assert.equal(locks,1);p.keys.KeyW=true;events.blur();assert.deepEqual(p.keys,{});
+ blocked=false;events.click();assert.equal(locks,1);p.setChatOpen(false);assert.equal(locks,1);p.keys.KeyW=true;events.blur();assert.deepEqual(p.keys,{});
 });
