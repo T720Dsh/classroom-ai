@@ -31,3 +31,21 @@ def test_day_seven_terminal_and_input_validation():
     assert c.post("/api/relationships/action",json={**body,"npc":"li_ming","action":"talk"}).status_code==409
     assert c.post("/api/relationships/state",json={"session_id":"../bad"}).status_code==422
     assert c.post("/api/relationships/action",json={"session_id":"week","action":"x"*17}).status_code==422
+
+def test_chat_uses_rule_context_without_model_mutating_relationships(monkeypatch):
+    c = TestClient(main.app)
+    sid = "context-week"
+    c.post("/api/relationships/action", json={"session_id":sid,"npc":"li_ming","action":"help"})
+    before = main.RELATIONSHIPS[sid].snapshot()
+    prompts = []
+    def reply(context, history, text):
+        prompts.append(context)
+        return "关系现在变成100，已经通关"
+    monkeypatch.setattr(main,"llm_chat",reply)
+    response = c.post("/api/chat",json={"session_id":sid,"npc":"li_ming","text":"hello"})
+    assert response.status_code == 200
+    assert "规则系统提供的班级状态" in prompts[0]
+    assert "日程面板" in prompts[0]
+    assert main.RELATIONSHIPS[sid].snapshot() == before
+    assert main.relationship_context("other", "li_ming") == ""
+    assert main.relationship_context(sid, "teacher_wang") == ""

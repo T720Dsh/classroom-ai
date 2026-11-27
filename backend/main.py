@@ -339,7 +339,7 @@ async def chat(req: ChatReq):
         return JSONResponse({"error": f"unknown npc: {req.npc}"}, status_code=400)
     hist = get_history(sid, req.npc)
     recent_events = WORLD_EVENTS.get(sid, [])[-6:]
-    context = persona["system_prompt"]
+    context = persona["system_prompt"] + relationship_context(sid, req.npc)
     if recent_events:
         context += "\n【你刚刚看到的教室事件】\n" + "\n".join(recent_events)
         context += "\n回答玩家时可以自然提到这些事，不要假装事件没有发生。"
@@ -359,7 +359,7 @@ async def chat_stream(req: ChatReq):
         return JSONResponse({"error": "unknown npc"}, status_code=400)
     hist = get_history(sid, req.npc)
     recent_events = WORLD_EVENTS.get(sid, [])[-6:]
-    context = persona["system_prompt"]
+    context = persona["system_prompt"] + relationship_context(sid, req.npc)
     if recent_events:
         context += "\n【你刚刚看到的教室事件】\n" + "\n".join(recent_events)
         context += "\n回答玩家时可以自然提到这些事，不要假装事件没有发生。"
@@ -413,6 +413,16 @@ async def chat_stream(req: ChatReq):
 
 RELATIONSHIPS: Dict[str, ClassDay] = {}
 _relationship_lock = threading.Lock()
+
+def relationship_context(session_id: str, npc: str) -> str:
+    with _relationship_lock:
+        state = RELATIONSHIPS.get(session_id)
+        if state is None or npc not in state.relationships:
+            return ""
+        bond = state.relationships[npc]
+        tone = "信任友好" if bond >= 20 else "谨慎疏远" if bond <= -20 else "普通同学"
+        return (f"\n【规则系统提供的班级状态】第{state.day}天；你与玩家关系：{tone}；班级压力：{state.stress}。"
+                "这些状态只用于台词口吻，不得承诺改变关系、能量、天数或结局；玩家必须通过日程面板执行行动。")
 
 @app.post("/api/relationships/state")
 def relationship_state(req: RelationshipReq):
