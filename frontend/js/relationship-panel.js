@@ -8,6 +8,7 @@ export class RelationshipPanel {
       if (this.busy || !this.state?.ending || !startNewWeek) return;
       this.sessionId = startNewWeek();
       this.state = null;
+      this.onSessionChanged?.(this.sessionId);
       this.request("state");
     });
     root.querySelector("[data-close]").addEventListener("click", () => this.close());

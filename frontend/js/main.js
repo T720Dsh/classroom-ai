@@ -99,6 +99,12 @@ const relationshipPanel = new RelationshipPanel(document.getElementById("relatio
   sessionId = newWeekSession(sessionStorageForTab, () => globalThis.crypto.randomUUID());
   return sessionId;
 });
+relationshipPanel.onSessionChanged = (id) => {
+  sessionId = id;
+  streamedChat.cancel();
+  dialogue._requestId++; // Also invalidate the default non-streaming chat callback.
+  eventReqSeq++; // In-flight old-week events must not restore an old session ID.
+};
 player.isInputBlocked = () => dialogue.active || relationshipPanel.active ||
   !document.getElementById("start-menu").classList.contains("hidden") ||
   !document.getElementById("help-overlay").classList.contains("hidden");

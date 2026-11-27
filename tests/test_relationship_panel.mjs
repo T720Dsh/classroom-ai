@@ -41,3 +41,11 @@ test("action buttons use server eligibility while next day stays available",()=>
  panel.render();assert.equal(root.buttons[0].disabled,true);assert.equal(root.buttons[0].title,"今天已执行");assert.equal(root.buttons[1].disabled,false);
  panel.state.action_options.li_ming.help={enabled:true,reason:""};panel.render();assert.equal(root.buttons[0].disabled,false);assert.equal(root.buttons[0].title,"");
 });
+
+test("restart notifies session owner before fetching new state and refuses midweek",async()=>{
+ const root=fixture();const restart=root.querySelector("[data-restart]");let click;restart.addEventListener=(_name,fn)=>click=fn;
+ const order=[];const panel=new RelationshipPanel(root,"old",()=>{},async(_path,body)=>{order.push(body.session_id);return {session_id:body.session_id,state:{day:1,energy:6,stress:20,relationships:{},ending:null}};},()=>"fresh");
+ panel.onSessionChanged=id=>order.push("owner:"+id);panel.state={ending:null};click();assert.deepEqual(order,[]);
+ panel.state={ending:"needs_support"};click();await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(order,["owner:fresh","fresh"]);assert.equal(panel.state.day,1);assert.equal(panel.sessionId,"fresh");
+});
