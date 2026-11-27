@@ -15,6 +15,9 @@ def test_explicit_actions_and_session_isolation():
     assert result.status_code==200
     assert result.json()["state"]["relationships"]["li_ming"]==10
     assert result.json()["state"]["energy"]==4
+    assert result.json()["reaction"]["npc"] == "li_ming"
+    assert result.json()["reaction"]["expression"] == "happy"
+    assert result.json()["reaction"]["line"]
     assert c.post("/api/relationships/action",json=body).status_code==409
     assert c.post("/api/relationships/state",json={"session_id":"other"}).json()["state"]["energy"]==6
     assert c.post("/api/relationships/action",json={**body,"action":"model_win"}).status_code==409

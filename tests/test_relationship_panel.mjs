@@ -49,3 +49,11 @@ test("restart notifies session owner before fetching new state and refuses midwe
  panel.state={ending:"needs_support"};click();await new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(order,["owner:fresh","fresh"]);assert.equal(panel.state.day,1);assert.equal(panel.sessionId,"fresh");
 });
+
+test("successful action shows rule reaction and notifies the NPC view",async()=>{
+ const root=fixture();const reaction={npc:"li_ming",line:"谢谢帮忙",expression:"happy"};
+ const panel=new RelationshipPanel(root,"sid",()=>{},async()=>({session_id:"sid",state:{day:1,energy:4,stress:15,relationships:{},ending:null},reaction}));
+ let seen;panel.onReaction=value=>seen=value;
+ await panel.request("action",{npc:"li_ming",action:"help"});
+ assert.deepEqual(seen,reaction);assert.equal(root.querySelector("[data-message]").textContent,"谢谢帮忙");
+});

@@ -105,6 +105,12 @@ relationshipPanel.onSessionChanged = (id) => {
   dialogue._requestId++; // Also invalidate the default non-streaming chat callback.
   eventReqSeq++; // In-flight old-week events must not restore an old session ID.
 };
+relationshipPanel.onReaction = reaction => {
+  const npc = npcs[reaction.npc];
+  if (!npc) return;
+  npc.setExpression(reaction.expression);
+  showBubble(npc, reaction.line);
+};
 player.isInputBlocked = () => dialogue.active || relationshipPanel.active ||
   !document.getElementById("start-menu").classList.contains("hidden") ||
   !document.getElementById("help-overlay").classList.contains("hidden");

@@ -49,7 +49,9 @@ export class RelationshipPanel {
     try {
       const result = await this.api("/api/relationships/" + endpoint, {session_id: this.sessionId, ...action});
       if (result.session_id !== this.sessionId) throw new Error("session mismatch");
-      this.state = result.state; message.textContent = "";
+      this.state = result.state;
+      message.textContent = result.reaction?.line || "";
+      if (endpoint === "action" && result.reaction) this.onReaction?.(result.reaction);
     } catch {
       message.textContent = "操作未完成：可能今日已执行或能量不足。可关闭重开刷新，请勿连续点击。";
     } finally { this.busy = false; this.render(); }
