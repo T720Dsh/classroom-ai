@@ -117,6 +117,7 @@ const relationshipPanel = new RelationshipPanel(document.getElementById("relatio
       const imported = await postJSON("/api/relationships/import", {session_id:destination, save});
       if (imported.session_id !== destination || !imported.state || typeof imported.state !== "object") throw new Error("Invalid import response");
       if (importGeneration !== relationshipPanel.viewGeneration) return;
+      relationshipPanel.validateState(imported.state);
       relationshipPanel.sessionId = destination;
       relationshipPanel.state = imported.state;
       relationshipPanel.needsRefresh = false;

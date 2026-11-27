@@ -74,13 +74,7 @@ export class RelationshipPanel {
       const result = await this.api("/api/relationships/" + endpoint, {session_id: this.sessionId, ...(endpoint !== "state" && this.state ? {expected_day: this.state.day} : {}), ...action});
       if (result.session_id !== this.sessionId) throw new Error("session mismatch");
       const candidate = result.state;
-      const boundedInt = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
-      if (!candidate || !boundedInt(candidate.day, 1, 7) || !boundedInt(candidate.energy, 0, 6) ||
-          !boundedInt(candidate.stress, 0, 100) ||
-          ![null, "connected", "needs_support"].includes(candidate.ending) ||
-          !candidate.relationships || typeof candidate.relationships !== "object" || Array.isArray(candidate.relationships) ||
-          Object.values(candidate.relationships).some(value => !boundedInt(value, -100, 100)))
-        throw new Error("Invalid relationship state");
+      this.validateState(candidate);
       this.state = candidate;
       this.needsRefresh = false;
       message.textContent = result.reaction?.line || "";
@@ -93,6 +87,15 @@ export class RelationshipPanel {
       this.needsRefresh = true;
       message.textContent = "未能确认服务器结果，行动可能已经完成。请先刷新状态，勿重复执行。";
     } finally { this.busy = false; this.render(); }
+  }
+  validateState(candidate) {
+    const boundedInt = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+    if (!candidate || !boundedInt(candidate.day, 1, 7) || !boundedInt(candidate.energy, 0, 6) ||
+        !boundedInt(candidate.stress, 0, 100) ||
+        ![null, "connected", "needs_support"].includes(candidate.ending) ||
+        !candidate.relationships || typeof candidate.relationships !== "object" || Array.isArray(candidate.relationships) ||
+        Object.values(candidate.relationships).some(value => !boundedInt(value, -100, 100)))
+      throw new Error("Invalid relationship state");
   }
   render() {
     const summary = this.root.querySelector("[data-summary]");
