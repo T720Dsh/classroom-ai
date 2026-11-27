@@ -4,6 +4,7 @@ export class RelationshipPanel {
   constructor(root, sessionId, onOpen, api = postJSON, startNewWeek = null) {
     this.root = root; this.sessionId = sessionId; this.onOpen = onOpen; this.api = api;
     this.busy = false; this.state = null;
+    this.needsRefresh = false;
     this.viewGeneration = 0;
     root.querySelector("[data-restart]")?.addEventListener("click", () => {
       if (this.busy || !this.state?.ending || !startNewWeek) return;
@@ -13,6 +14,7 @@ export class RelationshipPanel {
       this.request("state");
     });
     root.querySelector("[data-close]").addEventListener("click", () => this.close());
+    root.querySelector("[data-refresh]")?.addEventListener("click", () => this.request("state"));
     root.querySelector("[data-day]").addEventListener("click", () => this.request("day"));
     root.addEventListener("keydown", e => {
       if (!this.active) return;
@@ -44,7 +46,7 @@ export class RelationshipPanel {
     this.returnFocus?.focus();
   }
   async request(endpoint, action = {}) {
-    if (this.busy) return;
+    if (this.busy || (this.needsRefresh && endpoint !== "state")) return;
     const viewGeneration = this.viewGeneration;
     this.busy = true; this.render();
     const message = this.root.querySelector("[data-message]");
@@ -53,6 +55,7 @@ export class RelationshipPanel {
       const result = await this.api("/api/relationships/" + endpoint, {session_id: this.sessionId, ...action});
       if (result.session_id !== this.sessionId) throw new Error("session mismatch");
       this.state = result.state;
+      this.needsRefresh = false;
       message.textContent = result.reaction?.line || "";
       if (endpoint === "action" && result.reaction && viewGeneration === this.viewGeneration) {
         // The server already committed this action; presentation failure must not imply retry.
@@ -60,7 +63,8 @@ export class RelationshipPanel {
         catch { message.textContent = "行动已完成，角色反馈暂不可用；请勿重复执行。"; }
       }
     } catch {
-      message.textContent = "操作未完成：可能今日已执行或能量不足。可关闭重开刷新，请勿连续点击。";
+      this.needsRefresh = true;
+      message.textContent = "未能确认服务器结果，行动可能已经完成。请先刷新状态，勿重复执行。";
     } finally { this.busy = false; this.render(); }
   }
   render() {
@@ -75,12 +79,14 @@ export class RelationshipPanel {
     ending.textContent = s?.ending ? (s.ending === "connected" ? "本周结算：建立班级联系" : "本周结算：还需要更多支持") : "目标：七日内与三位同学各建立20点关系，压力不高于60。";
     for (const button of this.root.querySelectorAll("[data-action], [data-day]")) {
       const option = button.dataset?.action ? s?.action_options?.[button.dataset.npc]?.[button.dataset.action] : null;
-      button.disabled = this.busy || !s || !!s.ending || (!!button.dataset?.action && !option?.enabled);
+      button.disabled = this.busy || this.needsRefresh || !s || !!s.ending || (!!button.dataset?.action && !option?.enabled);
       const reasons = {used_today:"今天已执行", not_enough_energy:"行动能量不足", week_completed:"本周已结算"};
       button.title = option ? (reasons[option.reason] || "") : "";
     }
+    const refresh = this.root.querySelector("[data-refresh]");
+    if (refresh) refresh.disabled = this.busy;
     const restart = this.root.querySelector("[data-restart]");
-    if (restart) { restart.hidden = !s?.ending; restart.disabled = this.busy || !s?.ending; }
+    if (restart) { restart.hidden = !s?.ending; restart.disabled = this.busy || this.needsRefresh || !s?.ending; }
     this.root.querySelector("[data-day]").textContent = s?.day === 7 ? "结算本周" : "结束今天 → 下一天";
   }
 }

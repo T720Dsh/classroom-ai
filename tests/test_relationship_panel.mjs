@@ -78,3 +78,13 @@ test("closing panel suppresses late scene reaction without losing committed rule
  resolve({session_id:"sid",state:committed,reaction:{npc:"li_ming",line:"thanks",expression:"happy"}});
  await pending;assert.equal(reactions,0);assert.equal(panel.state,committed);assert.equal(panel.busy,false);
 });
+
+test("uncertain action response requires read-only refresh before another mutation",async()=>{
+ const root=fixture(),paths=[];let fail=true;
+ const panel=new RelationshipPanel(root,"sid",()=>{},async(path)=>{paths.push(path);if(fail)throw Error("response lost");return {session_id:"sid",state:{day:2,energy:6,stress:10,relationships:{},ending:null}};});
+ panel.state={day:1,energy:4,stress:15,relationships:{},ending:null};
+ await panel.request("day");assert.equal(panel.needsRefresh,true);assert.match(root.querySelector("[data-message]").textContent,/可能已经完成/);
+ await panel.request("day");assert.equal(paths.length,1);
+ fail=false;await panel.request("state");assert.equal(panel.needsRefresh,false);assert.equal(panel.state.day,2);
+ await panel.request("day");assert.equal(paths.length,3);
+});
