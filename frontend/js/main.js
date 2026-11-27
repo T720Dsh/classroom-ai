@@ -113,7 +113,7 @@ const relationshipPanel = new RelationshipPanel(document.getElementById("relatio
       const save = await readRelationshipSave(input.files[0]);
       const destination = globalThis.crypto.randomUUID();
       const imported = await postJSON("/api/relationships/import", {session_id:destination, save});
-      if (imported.session_id !== destination) throw new Error("Session mismatch");
+      if (imported.session_id !== destination || !imported.state || typeof imported.state !== "object") throw new Error("Invalid import response");
       relationshipPanel.sessionId = destination;
       relationshipPanel.state = imported.state;
       relationshipPanel.needsRefresh = false;
