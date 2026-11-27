@@ -94,3 +94,12 @@ test("uncertain terminal state refuses new-week callback even via direct event",
  const panel=new RelationshipPanel(root,"old",()=>{},async()=>{},()=>{created++;return "new";});
  panel.state={ending:"connected"};panel.needsRefresh=true;click();assert.equal(created,0);assert.equal(panel.sessionId,"old");
 });
+
+test("malformed server state preserves last valid state and requires refresh",async()=>{
+ const valid={day:1,energy:6,stress:20,relationships:{li_ming:0},ending:null};
+ for(const patch of [{day:8},{energy:-1},{stress:NaN},{ending:"model_win"},{relationships:[]},{relationships:{li_ming:101}}]) {
+  const panel=new RelationshipPanel(fixture(),"sid",()=>{},async()=>({session_id:"sid",state:{...valid,...patch}}));
+  panel.state=valid;await panel.request("state");
+  assert.equal(panel.state,valid);assert.equal(panel.needsRefresh,true);assert.equal(panel.busy,false);
+ }
+});

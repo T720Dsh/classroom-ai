@@ -54,7 +54,15 @@ export class RelationshipPanel {
     try {
       const result = await this.api("/api/relationships/" + endpoint, {session_id: this.sessionId, ...(endpoint !== "state" && this.state ? {expected_day: this.state.day} : {}), ...action});
       if (result.session_id !== this.sessionId) throw new Error("session mismatch");
-      this.state = result.state;
+      const candidate = result.state;
+      const boundedInt = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+      if (!candidate || !boundedInt(candidate.day, 1, 7) || !boundedInt(candidate.energy, 0, 6) ||
+          !boundedInt(candidate.stress, 0, 100) ||
+          ![null, "connected", "needs_support"].includes(candidate.ending) ||
+          !candidate.relationships || typeof candidate.relationships !== "object" || Array.isArray(candidate.relationships) ||
+          Object.values(candidate.relationships).some(value => !boundedInt(value, -100, 100)))
+        throw new Error("Invalid relationship state");
+      this.state = candidate;
       this.needsRefresh = false;
       message.textContent = result.reaction?.line || "";
       if (endpoint === "action" && result.reaction && viewGeneration === this.viewGeneration) {
