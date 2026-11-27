@@ -12,6 +12,7 @@ import { chatStream } from './chat-stream.js?v=20';
 import { ChatRequest } from './chat-request.js?v=20';
 import * as CANNON from 'cannon-es';
 import { RelationshipPanel } from './relationship-panel.js?v=21';
+import { restoreSession } from './session.js?v=22';
 
 // ---------- 基础 ----------
 const canvas = document.getElementById('game-canvas');
@@ -84,7 +85,13 @@ function showEventToast(speaker, line, duration = 8500) {
 }
 
 let npcs = {};
-let sessionId = globalThis.crypto.randomUUID();
+let sessionStorageForTab;
+try { sessionStorageForTab = globalThis.sessionStorage; } catch {}
+const session = restoreSession(sessionStorageForTab, () => globalThis.crypto.randomUUID());
+let sessionId = session.id;
+document.getElementById("session-status").textContent = session.retained
+  ? "同一标签页刷新可恢复；关闭标签页或服务重启可能丢失进度。"
+  : "浏览器未允许会话保留，刷新可能丢失进度。";
 const relationshipPanel = new RelationshipPanel(document.getElementById("relationships-panel"), sessionId, () => {
   player.keys = {};
   if (document.pointerLockElement) document.exitPointerLock();
