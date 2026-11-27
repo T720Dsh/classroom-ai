@@ -1,5 +1,6 @@
 // Volumetric characters: no camera-facing face planes or shared skeletons.
 import * as THREE from 'three';
+import { characterStyle } from './character-style.js?v=1';
 
 const material = color => new THREE.MeshStandardMaterial({ color, roughness: 0.82 });
 const skin = material(0xe8b992);
@@ -38,7 +39,9 @@ export class NPC {
   }
   _build(def) {
     const g=this.group, shirt=material(def.shirt), pants=material(def.pants);
-    const hair=material(def.role==='teacher' ? 0x51494b : [0x332e36,0x513d37,0x282d3a][NPC_DEFS.indexOf(def)%3]);
+    const style=characterStyle(def.id);
+    const hair=material(def.role==='teacher' ? 0x51494b : style.hair);
+    const iris=material(style.iris);
     const shoes=material(0x29313e), trim=material(def.role==='teacher' ? 0xc7dceb : 0xf5f0df);
     for(const side of [-1,1]) {
       part(g,new THREE.SphereGeometry(0.115,14,10),shoes,side*0.115,0.085,0.065).scale.set(1,0.55,1.5);
@@ -53,7 +56,9 @@ export class NPC {
     for(const side of [-1,1]) {
       part(g,new THREE.SphereGeometry(0.052,12,10),skin,side*0.195,1.67,0.02);
       part(g,new THREE.SphereGeometry(0.032,12,10),white,side*0.078,1.71,0.186);
-      part(g,new THREE.SphereGeometry(0.016,12,10),ink,side*0.078,1.71,0.215);
+      part(g,new THREE.SphereGeometry(0.023,12,10),iris,side*0.078,1.71,0.208).scale.set(0.82,1.18,0.5);
+      part(g,new THREE.SphereGeometry(0.012,10,8),ink,side*0.078,1.71,0.222);
+      part(g,new THREE.SphereGeometry(0.006,8,6),white,side*0.078-0.007,1.721,0.231);
       this.brows.push(part(g,new THREE.BoxGeometry(0.073,0.012,0.015),hair,side*0.079,1.76,0.191));
     }
     part(g,new THREE.SphereGeometry(0.037,12,10),skin,0,1.635,0.215).scale.set(0.8,1.2,1.2);
@@ -61,6 +66,18 @@ export class NPC {
     this.mouth.rotation.z=Math.PI;
     part(g,new THREE.SphereGeometry(0.205,24,12,0,Math.PI*2,0,Math.PI*0.46),hair,0,1.69,0.015);
     part(g,new THREE.SphereGeometry(0.155,18,10),hair,0,1.84,-0.038).scale.set(1.15,0.38,0.8);
+    if(def.role!=='teacher') {
+      // Low-poly tapered fringe gives a readable original silhouette in profile.
+      for(let i=0;i<style.fringe;i++){
+        const x=(i-(style.fringe-1)/2)*0.055;
+        const tuft=part(g,new THREE.ConeGeometry(0.047,0.14,5),hair,x,1.80,0.161);
+        tuft.rotation.z=Math.PI+(i-(style.fringe-1)/2)*0.13;
+      }
+      if(style.ponytail){
+        part(g,new THREE.SphereGeometry(0.10,12,8),hair,0.16,1.69,-0.15).scale.set(0.75,1.65,0.75);
+        part(g,new THREE.SphereGeometry(0.032,10,8),material(0x87b8cb),0.15,1.77,-0.14);
+      }
+    }
     if(def.role==='teacher') {
       part(g,new THREE.BoxGeometry(0.073,0.3,0.012),trim,0,1.20,0.245);
       for(const side of [-1,1]) part(g,new THREE.TorusGeometry(0.055,0.008,6,16),ink,side*0.078,1.71,0.222);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildClassroom } from './scene.js?v=20';
 import { PhysicsWorld } from './physics.js?v=20';
 import { Player } from './player.js?v=20';
-import { buildAllNPCs } from './npc.js?v=20';
+import { buildAllNPCs } from './npc.js?v=24';
 import { Dialogue } from './dialogue.js?v=20';
 import { Audio } from './audio.js?v=20';
 import { createVisualTour } from './visual-tour.js?v=20';
