@@ -7,7 +7,7 @@ export class RelationshipPanel {
     this.needsRefresh = false;
     this.viewGeneration = 0;
     root.querySelector("[data-restart]")?.addEventListener("click", () => {
-      if (this.busy || !this.state?.ending || !startNewWeek) return;
+      if (this.busy || this.needsRefresh || !this.state?.ending || !startNewWeek) return;
       this.sessionId = startNewWeek();
       this.state = null;
       this.onSessionChanged?.(this.sessionId);
@@ -20,7 +20,7 @@ export class RelationshipPanel {
       if (!this.active) return;
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.close(); return; }
       if (e.key !== "Tab") return;
-      const buttons = [...root.querySelectorAll("button")].filter(button => !button.disabled);
+      const buttons = [...root.querySelectorAll("button")].filter(button => !button.disabled && !button.hidden && button.getAttribute?.("aria-hidden") !== "true");
       if (!buttons.length) return;
       const index = buttons.indexOf(globalThis.document?.activeElement);
       if (index < 0 || (e.shiftKey && index === 0) || (!e.shiftKey && index === buttons.length - 1)) {

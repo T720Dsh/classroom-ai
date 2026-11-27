@@ -23,7 +23,7 @@ test("modal Tab wraps enabled controls and Escape restores opener focus",async()
  const root=fixture(),events={};root.addEventListener=(name,fn)=>events[name]=fn;
  const opener={focus(){document.activeElement=this;}};
  const first={disabled:false,focus(){document.activeElement=this;}},last={disabled:false,focus(){document.activeElement=this;}};
- root.querySelectorAll=s=>s==="button"?[first,{disabled:true},last]:[];
+ root.querySelectorAll=s=>s==="button"?[first,{disabled:true},last,{disabled:false,hidden:true,focus(){throw Error("hidden control focused");}}]:[];
  globalThis.document={activeElement:opener};
  try {
   const panel=new RelationshipPanel(root,"sid",()=>{},async()=>({session_id:"sid",state:{day:1,energy:6,stress:20,relationships:{},ending:null}}));
@@ -87,4 +87,10 @@ test("uncertain action response requires read-only refresh before another mutati
  await panel.request("day");assert.equal(paths.length,1);
  fail=false;await panel.request("state");assert.equal(panel.needsRefresh,false);assert.equal(panel.state.day,2);
  await panel.request("day");assert.equal(paths.length,3);
+});
+
+test("uncertain terminal state refuses new-week callback even via direct event",()=>{
+ const root=fixture();let click,created=0;root.querySelector("[data-restart]").addEventListener=(_n,fn)=>click=fn;
+ const panel=new RelationshipPanel(root,"old",()=>{},async()=>{},()=>{created++;return "new";});
+ panel.state={ending:"connected"};panel.needsRefresh=true;click();assert.equal(created,0);assert.equal(panel.sessionId,"old");
 });
