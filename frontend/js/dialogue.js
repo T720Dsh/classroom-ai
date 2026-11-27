@@ -24,6 +24,7 @@ export class Dialogue {
     this.closeBtn = document.getElementById('dialogue-close');
     this.thinkingEl = document.getElementById('dialogue-thinking');
     this.retryBtn = document.getElementById('dialogue-retry');
+    this.sendBtn = document.getElementById('dialogue-send');
 
     this.state = STATE.CLOSED;
     this.active = false;
@@ -47,10 +48,11 @@ export class Dialogue {
   _bind() {
     this.input.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Enter') this._submit();
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); this._submit(); }
       if (e.key === 'Escape') this.close();
     });
     this.closeBtn.addEventListener('click', () => this.close());
+    this.sendBtn?.addEventListener('click', () => this._submit());
     if (this.retryBtn) {
       this.retryBtn.addEventListener('click', () => {
         if (this.onRetry) this.onRetry();

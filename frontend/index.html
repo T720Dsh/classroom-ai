@@ -68,7 +68,8 @@
     <button id="dialogue-retry" class="hidden">重试</button>
     <div id="dialogue-continue">▼</div>
     <div id="dialogue-input-row" class="hidden">
-      <input id="dialogue-input" type="text" placeholder="输入你的话，回车发送…" autocomplete="off" />
+      <input id="dialogue-input" type="text" placeholder="输入你的话，点击发送或回车…" aria-label="对同学说的话" maxlength="2000" autocomplete="off" />
+      <button id="dialogue-send" type="button">发送</button>
     </div>
   </div>
 

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const three='export class Object3D {} export class Vector3 {} export const MathUtils={clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};';
 const source=(await readFile(new URL('../frontend/js/dialogue.js',import.meta.url),'utf8')).replace("'three'",JSON.stringify('data:text/javascript;base64,'+Buffer.from(three).toString('base64')));
 const {Dialogue}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
-function element(){const hidden=new Set();return {textContent:'',value:'',disabled:false,focus(){},addEventListener(){},classList:{add:x=>hidden.add(x),remove:x=>hidden.delete(x),toggle(x,on){if(on)hidden.add(x);else hidden.delete(x);},contains:x=>hidden.has(x)}};}
+function element(){const hidden=new Set();return {textContent:'',value:'',disabled:false,events:{},focus(){},addEventListener(name,fn){this.events[name]=fn;},classList:{add:x=>hidden.add(x),remove:x=>hidden.delete(x),toggle(x,on){if(on)hidden.add(x);else hidden.delete(x);},contains:x=>hidden.has(x)}};}
 function fixture(){const elements=new Map();globalThis.document={getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);}};return new Dialogue({},{});}
 test('partial stream is non-committed and cannot unlock submit by typewriter click',()=>{
  const d=fixture();d.setGenerating();const request=d._requestId;
@@ -48,4 +48,14 @@ test("closing dialogue cancels work and leaves cursor unlocked",()=>{
  d.camera.getWorldDirection=v=>Object.assign(v,{x:0,y:0,z:-1});
  d.player.keys={KeyW:true};d.active=true;d.onCancel=()=>cancelled++;
  d.close();assert.equal(locks,0);assert.equal(cancelled,1);assert.equal(d.active,false);assert.deepEqual(d.player.keys,{});
+});
+
+test("mouse Send uses submission guard and IME Enter only confirms composition",()=>{
+ const d=fixture();let submissions=[];d.onSubmit=text=>{submissions.push(text);d.setGenerating();};
+ d.state="ready";d.input.value="你好";
+ const event=(isComposing,keyCode)=>({key:"Enter",isComposing,keyCode,stopPropagation(){},preventDefault(){}});
+ d.input.events.keydown(event(true,13));d.input.events.keydown(event(false,229));assert.deepEqual(submissions,[]);assert.equal(d.input.value,"你好");
+ d.sendBtn.events.click();assert.deepEqual(submissions,["你好"]);assert.equal(d.input.value,"");
+ d.input.value="duplicate";d.sendBtn.events.click();assert.equal(submissions.length,1);
+ d.state="ready";d.input.events.keydown(event(false,13));assert.deepEqual(submissions,["你好","duplicate"]);
 });

@@ -30,6 +30,10 @@
 #dialogue-input::placeholder{color:#60748a}
 #dialogue-close,#dialogue-retry{background:#e5f2fc;color:var(--school-blue);border:1px solid #769bb7}
 #dialogue-thinking{color:var(--school-blue)}
+#dialogue-input-row{display:flex;align-items:center;gap:10px}
+#dialogue-input-row.hidden{display:none}
+#dialogue-input{flex:1;min-width:0}
+#dialogue-send{flex-shrink:0;min-height:44px;padding:10px 18px;border:0;border-radius:10px;background:var(--school-blue);color:white;font:inherit;cursor:pointer}
 #event-toast{background:var(--school-paper);color:var(--school-ink);border:1px solid var(--school-line);box-shadow:var(--school-shadow)}
 #interact-hint{background:var(--school-paper);color:var(--school-ink);border:1px solid var(--school-line)}
 #interact-hint kbd{background:var(--school-blue);box-shadow:none}
