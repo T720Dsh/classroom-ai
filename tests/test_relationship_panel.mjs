@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+let source=await readFile(new URL("../frontend/js/relationship-panel.js",import.meta.url),"utf8");
+source=source.replace(/import .*?;\n/,"const postJSON = null;\n");
+const {RelationshipPanel}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+function fixture(){const nodes=new Map();const buttons=[{},{}];const hidden=new Set(["hidden"]);return {classList:{contains:x=>hidden.has(x),remove:x=>hidden.delete(x),add:x=>hidden.add(x)},querySelector(s){if(!nodes.has(s))nodes.set(s,{textContent:"",addEventListener(){},focus(){}});return nodes.get(s);},querySelectorAll(s){return s.includes("data-action")?buttons:[];},addEventListener(){},buttons};}
+test("panel opens, loads rules, prevents duplicate request and can close while waiting",async()=>{
+ const root=fixture();let release;let calls=0;let unlocked=0;
+ const api=async()=>{calls++;return await new Promise(r=>release=r);};
+ const panel=new RelationshipPanel(root,"sid",()=>unlocked++,api);
+ const pending=panel.open();assert.equal(panel.active,true);assert.equal(unlocked,1);assert.equal(root.buttons[0].disabled,true);
+ await panel.request("day");assert.equal(calls,1);panel.close();assert.equal(panel.active,false);
+ release({session_id:"sid",state:{day:1,energy:6,stress:20,relationships:{},ending:null}});await pending;assert.equal(panel.busy,false);assert.equal(root.buttons[0].disabled,false);
+});
+test("failed operation preserves state and terminal rules disable actions",async()=>{
+ const root=fixture();const panel=new RelationshipPanel(root,"sid",()=>{},async()=>{throw Error("offline");});
+ panel.state={day:7,energy:0,stress:20,relationships:{},ending:"connected"};
+ await panel.request("day");assert.equal(panel.state.ending,"connected");assert.equal(panel.busy,false);assert.equal(root.buttons[0].disabled,true);assert.ok(root.querySelector("[data-message]").textContent);
+});

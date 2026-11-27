@@ -11,6 +11,7 @@ import { postJSON } from './api.js?v=20';
 import { chatStream } from './chat-stream.js?v=20';
 import { ChatRequest } from './chat-request.js?v=20';
 import * as CANNON from 'cannon-es';
+import { RelationshipPanel } from './relationship-panel.js?v=21';
 
 // ---------- 基础 ----------
 const canvas = document.getElementById('game-canvas');
@@ -83,7 +84,12 @@ function showEventToast(speaker, line, duration = 8500) {
 }
 
 let npcs = {};
-let sessionId = null;
+let sessionId = globalThis.crypto.randomUUID();
+const relationshipPanel = new RelationshipPanel(document.getElementById("relationships-panel"), sessionId, () => {
+  player.keys = {};
+  if (document.pointerLockElement) document.exitPointerLock();
+});
+document.getElementById("relations-btn").addEventListener("click", () => relationshipPanel.open());
 
 // ---------- API ----------
 async function api(path, body) {
@@ -319,7 +325,7 @@ function doInteract() {
 // ---------- 抓/扔 ----------
 let grabbing = false;
 canvas.addEventListener('mousedown', (e) => {
-  if (dialogue.active) return;
+  if (dialogue.active || relationshipPanel.active) return;
   if (e.button !== 0 || !hovered) return;
   const ud = hovered.userData;
   if (ud.physics) {
@@ -339,6 +345,10 @@ window.addEventListener('mouseup', () => {
 
 // ---------- 键盘 ----------
 document.addEventListener('keydown', (e) => {
+  if (relationshipPanel.active) {
+    if (e.code === 'Escape') relationshipPanel.close();
+    return;
+  }
   if (dialogue.active && document.activeElement === dialogue.input) return;
 
   if (e.code === 'KeyE') { doInteract(); audio.startBGM(); }
@@ -396,7 +406,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  if (!dialogue.active) player.update(dt);
+  if (!dialogue.active && !relationshipPanel.active) player.update(dt);
   if (visualTour) visualTour(dt);
   pick();
   for (const id in npcs) npcs[id].update(dt);
