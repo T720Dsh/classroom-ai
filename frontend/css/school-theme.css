@@ -12,7 +12,7 @@
 #mode-badge{background:var(--school-paper);color:var(--school-ink);border:1px solid var(--school-line);box-shadow:var(--school-shadow)}
 #top-bar button{min-height:40px;min-width:40px;padding:8px 12px;pointer-events:auto;background:var(--school-paper);color:var(--school-blue);border:1px solid var(--school-line);border-radius:10px;font:inherit;cursor:pointer}
 #top-bar button:hover{background:#e5f2fc;transform:none}
-#relationships-panel{background:#d9ecf3db;backdrop-filter:blur(4px);color:var(--school-ink)}
+#relationships-panel{z-index:210;background:#d9ecf3db;backdrop-filter:blur(4px);color:var(--school-ink)}
 #relationships-panel .relationship-card{background:var(--school-paper);color:var(--school-ink);border:2px solid var(--school-line);box-shadow:var(--school-shadow);padding:24px;border-radius:18px}
 #relationships-panel h2{color:var(--school-blue);letter-spacing:.04em}
 #relationships-panel section{background:#eef6fc;border:1px solid #d3e6f4;border-radius:12px;margin:12px 0;padding:12px}
