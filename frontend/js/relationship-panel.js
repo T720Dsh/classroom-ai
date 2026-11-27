@@ -17,7 +17,14 @@ export class RelationshipPanel {
     root.querySelector("[data-import]")?.addEventListener("click", () => importWeek?.());
     root.querySelector("[data-refresh]")?.addEventListener("click", () => this.request("state"));
     root.querySelector("[data-export]")?.addEventListener("click", () => this.exportSave());
-    root.querySelector("[data-day]").addEventListener("click", () => this.request("day"));
+    root.querySelector("[data-day]").addEventListener("click", () => {
+      if (this.busy || this.needsRefresh || !this.state || this.state.ending) return;
+      if (this.state && this.state.energy > 0 && !this.state.ending) {
+        const confirmed = globalThis.confirm?.("今天还有行动能量，确定结束今天吗？") ?? false;
+        if (!confirmed) return;
+      }
+      this.request("day");
+    });
     root.addEventListener("keydown", e => {
       if (!this.active) return;
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.close(); return; }
