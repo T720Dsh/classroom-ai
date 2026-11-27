@@ -99,6 +99,7 @@ export class NPC {
     const known = ['neutral','happy','sad','angry','surprised','thinking'];
     this.expression = known.includes(expr) ? expr : 'neutral';
     const mood = this.expression;
+    this.expressionRemaining = mood === 'neutral' || mood === 'thinking' ? 0 : 4.5;
     this.mouth.rotation.z = mood === 'sad' ? 0 : Math.PI;
     // Flatten neutral into a resting mouth; happiness gets a wider, readable smile.
     this.mouth.scale.set(mood === 'happy' ? 1.3 : mood === 'surprised' ? .75 : 1,
@@ -115,7 +116,13 @@ export class NPC {
     else this.setExpression('neutral');
   }
   faceTo(point){this._targetYaw=Math.atan2(point.x-this.group.position.x,point.z-this.group.position.z);}
+  advanceExpression(dt){
+    if (!Number.isFinite(dt) || dt < 0 || !(this.expressionRemaining > 0)) return;
+    this.expressionRemaining = Math.max(0, this.expressionRemaining - dt);
+    if (this.expressionRemaining === 0) this.setExpression('neutral');
+  }
   update(dt){
+    this.advanceExpression(dt);
     this._time+=dt;
     let dy=this._targetYaw-this.group.rotation.y;
     while(dy>Math.PI)dy-=Math.PI*2;
