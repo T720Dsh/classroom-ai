@@ -427,7 +427,17 @@ function closeHelp() {
   audio.startBGM();
 }
 document.getElementById('help-close').addEventListener('click', closeHelp);
-document.getElementById('help-overlay').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHelp(); } });
+document.getElementById('help-overlay').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHelp(); return; }
+  if (e.key !== 'Tab') return;
+  const root = document.getElementById('help-overlay');
+  const controls = [...root.querySelectorAll('button')].filter(button => !button.disabled && !button.hidden);
+  if (!controls.length) return;
+  const index = controls.indexOf(document.activeElement);
+  if (index < 0 || (e.shiftKey && index === 0) || (!e.shiftKey && index === controls.length - 1)) {
+    e.preventDefault(); controls[e.shiftKey ? controls.length - 1 : 0].focus();
+  }
+});
 document.getElementById('help-btn').addEventListener('click', () => {
   if (dialogue.active) dialogue.close();
   relationshipPanel.close();
