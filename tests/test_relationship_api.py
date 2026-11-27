@@ -52,3 +52,33 @@ def test_chat_uses_rule_context_without_model_mutating_relationships(monkeypatch
     assert main.RELATIONSHIPS[sid].snapshot() == before
     assert main.relationship_context("other", "li_ming") == ""
     assert main.relationship_context(sid, "teacher_wang") == ""
+
+def test_seven_day_success_through_public_api_and_new_week_isolation(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("rule actions must never invoke inference")
+    monkeypatch.setattr(main, "llm_chat", forbidden)
+    client = TestClient(main.app)
+    body = {"session_id": "complete-week"}
+    for day in range(1, 8):
+        state = client.post("/api/relationships/state", json=body).json()["state"]
+        assert state["day"] == day and state["energy"] == 6
+        for index, npc in enumerate(("li_ming", "zhang_xue", "chen_hao")):
+            assert state["action_options"][npc]["help"]["enabled"]
+            response = client.post("/api/relationships/action", json={**body,"npc":npc,"action":"help"})
+            assert response.status_code == 200
+            state = response.json()["state"]
+            assert state["energy"] == 6 - 2 * (index + 1)
+            assert state["relationships"][npc] == day * 10
+            assert not state["action_options"][npc]["help"]["enabled"]
+            assert response.json()["reaction"]["npc"] == npc
+        response = client.post("/api/relationships/day", json=body)
+        assert response.status_code == 200
+    finished = response.json()["state"]
+    assert finished["ending"] == "connected"
+    assert finished["day"] == 7 and finished["stress"] <= 60
+    assert not finished["available_actions"]
+    assert client.post("/api/relationships/day", json=body).status_code == 409
+    fresh = client.post("/api/relationships/state", json={"session_id":"fresh-week"}).json()["state"]
+    assert fresh["day"] == 1 and fresh["energy"] == 6 and fresh["ending"] is None
+    assert all(value == 0 for value in fresh["relationships"].values())
+    assert client.post("/api/relationships/state", json=body).json()["state"] == finished
