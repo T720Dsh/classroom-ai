@@ -1,0 +1,38 @@
+:root{--school-paper:#fffdf7;--school-ink:#263b53;--school-blue:#245d8a;--school-line:#b9d9ec;--school-coral:#ffe0d5;--school-mint:#e5f4ed;--school-shadow:0 12px 36px #305e8226}
+/* Original school-life palette. No external images, fonts or franchise assets. */
+#start-menu{background:linear-gradient(135deg,#deeff8ed,#fff9e8ed);backdrop-filter:blur(5px)}
+#start-menu .menu-card,.help-card{background:var(--school-paper);color:var(--school-ink);border:2px solid var(--school-line);box-shadow:var(--school-shadow);border-radius:18px}
+#start-menu h1{color:var(--school-blue);text-shadow:none;background:none;-webkit-text-fill-color:var(--school-blue)}
+#start-menu .subtitle,#start-menu .menu-help{color:#526781}
+#start-btn{background:var(--school-blue);color:white;border-radius:12px;box-shadow:0 4px 0 #173c5a}
+#top-bar{flex-wrap:wrap;gap:8px}
+#mode-badge{background:var(--school-paper);color:var(--school-ink);border:1px solid var(--school-line);box-shadow:var(--school-shadow)}
+#top-bar button{min-height:40px;min-width:40px;padding:8px 12px;pointer-events:auto;background:var(--school-paper);color:var(--school-blue);border:1px solid var(--school-line);border-radius:10px;font:inherit;cursor:pointer}
+#top-bar button:hover{background:#e5f2fc;transform:none}
+#relationships-panel{background:#d9ecf3db;backdrop-filter:blur(4px);color:var(--school-ink)}
+#relationships-panel .relationship-card{background:var(--school-paper);color:var(--school-ink);border:2px solid var(--school-line);box-shadow:var(--school-shadow);padding:24px;border-radius:18px}
+#relationships-panel h2{color:var(--school-blue);letter-spacing:.04em}
+#relationships-panel section{background:#eef6fc;border:1px solid #d3e6f4;border-radius:12px;margin:12px 0;padding:12px}
+#relationships-panel section:nth-of-type(2){background:var(--school-coral)}
+#relationships-panel section:nth-of-type(3){background:var(--school-mint)}
+#relationships-panel button{background:white;color:var(--school-blue);border:1px solid #769bb7;border-radius:10px;min-height:44px;font-weight:600}
+#relationships-panel button:hover:not(:disabled){background:#dceefa}
+#relationships-panel button:disabled{opacity:1;background:#e5e9ed;color:#64717c;border-color:#b5bfc8}
+#relationships-panel [data-day],#relationships-panel [data-restart]{background:var(--school-blue);color:white}
+#relationships-panel [data-message]{color:#8d391f}
+#relationships-panel [data-summary]{background:#e9f4fb;padding:10px 12px;border-radius:10px;font-weight:600}
+#relationships-panel #session-status{font-size:.85rem;color:#526781}
+#dialogue-box{background:#fffdf7f5;color:var(--school-ink);border:2px solid var(--school-line);box-shadow:var(--school-shadow);backdrop-filter:blur(6px)}
+#dialogue-box::before{background:linear-gradient(90deg,transparent,#70b8df,transparent)}
+#dialogue-name,#event-toast strong{background:var(--school-blue);color:white}
+#dialogue-text,#dialogue-continue{color:var(--school-ink)}
+#dialogue-input{background:#eef6fc;color:var(--school-ink);border:1px solid #769bb7}
+#dialogue-input::placeholder{color:#60748a}
+#dialogue-close,#dialogue-retry{background:#e5f2fc;color:var(--school-blue);border:1px solid #769bb7}
+#dialogue-thinking{color:var(--school-blue)}
+#event-toast{background:var(--school-paper);color:var(--school-ink);border:1px solid var(--school-line);box-shadow:var(--school-shadow)}
+#interact-hint{background:var(--school-paper);color:var(--school-ink);border:1px solid var(--school-line)}
+#interact-hint kbd{background:var(--school-blue);box-shadow:none}
+button:focus-visible,input:focus-visible{outline:3px solid #9a491c;outline-offset:3px}
+@media(max-width:600px){#relationships-panel{padding:10px}#relationships-panel .relationship-card{padding:16px;max-height:88dvh}#top-bar{top:8px;left:8px;right:8px}#dialogue-box{padding:18px;width:96vw}#start-menu .menu-card{max-width:94vw;padding:24px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
