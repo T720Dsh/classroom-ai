@@ -1,7 +1,7 @@
 import { postJSON } from "./api.js?v=21";
 
 export class RelationshipPanel {
-  constructor(root, sessionId, onOpen, api = postJSON, startNewWeek = null) {
+  constructor(root, sessionId, onOpen, api = postJSON, startNewWeek = null, importWeek = null) {
     this.root = root; this.sessionId = sessionId; this.onOpen = onOpen; this.api = api;
     this.busy = false; this.state = null;
     this.needsRefresh = false;
@@ -14,6 +14,7 @@ export class RelationshipPanel {
       this.request("state");
     });
     root.querySelector("[data-close]").addEventListener("click", () => this.close());
+    root.querySelector("[data-import]")?.addEventListener("click", () => importWeek?.());
     root.querySelector("[data-refresh]")?.addEventListener("click", () => this.request("state"));
     root.querySelector("[data-export]")?.addEventListener("click", () => this.exportSave());
     root.querySelector("[data-day]").addEventListener("click", () => this.request("day"));
@@ -59,7 +60,7 @@ export class RelationshipPanel {
       const result = await this.api("/api/relationships/export", {session_id:this.sessionId});
       if (result.session_id !== this.sessionId) throw new Error("Session mismatch");
       this.onExport(result.save);
-      message.textContent = "已请求浏览器下载进度备份；请确认文件已保存。当前版本尚无导入入口。";
+      message.textContent = "已请求浏览器下载进度备份；请确认文件已保存。可用导入按钮恢复到新会话。";
     } catch { message.textContent = "未能下载备份，原进度未重置，请重试导出。"; }
     finally { this.busy = false; this.render(); }
   }
@@ -117,6 +118,8 @@ export class RelationshipPanel {
       const reasons = {used_today:"今天已执行", not_enough_energy:"行动能量不足", week_completed:"本周已结算"};
       button.title = option ? (reasons[option.reason] || "") : "";
     }
+    const importButton = this.root.querySelector("[data-import]");
+    if (importButton) importButton.disabled = this.busy;
     const exportButton = this.root.querySelector("[data-export]");
     if (exportButton) exportButton.disabled = this.busy || this.needsRefresh;
     const refresh = this.root.querySelector("[data-refresh]");

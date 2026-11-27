@@ -12,7 +12,7 @@ import { chatStream } from './chat-stream.js?v=20';
 import { ChatRequest } from './chat-request.js?v=20';
 import * as CANNON from 'cannon-es';
 import { RelationshipPanel } from './relationship-panel.js?v=26';
-import { downloadRelationshipSave } from './save-download.js?v=1';
+import { downloadRelationshipSave, readRelationshipSave } from './save-download.js?v=2';
 import { restoreSession, newWeekSession } from './session.js?v=23';
 
 // ---------- 基础 ----------
@@ -101,6 +101,29 @@ const relationshipPanel = new RelationshipPanel(document.getElementById("relatio
 }, postJSON, () => {
   sessionId = newWeekSession(sessionStorageForTab, () => globalThis.crypto.randomUUID());
   return sessionId;
+}, () => {
+  if (relationshipPanel.busy) return;
+  const input = document.querySelector("[data-import-file]");
+  input.value = "";
+  input.onchange = async () => {
+    if (relationshipPanel.busy || !input.files?.[0]) return;
+    relationshipPanel.busy = true; relationshipPanel.render();
+    const message = relationshipPanel.root.querySelector("[data-message]");
+    try {
+      const save = await readRelationshipSave(input.files[0]);
+      const destination = globalThis.crypto.randomUUID();
+      const imported = await postJSON("/api/relationships/import", {session_id:destination, save});
+      if (imported.session_id !== destination) throw new Error("Session mismatch");
+      relationshipPanel.sessionId = destination;
+      relationshipPanel.state = imported.state;
+      relationshipPanel.needsRefresh = false;
+      newWeekSession(sessionStorageForTab, () => destination);
+      relationshipPanel.onSessionChanged?.(destination);
+      message.textContent = "已恢复到新会话，旧进度未覆盖。";
+    } catch { message.textContent = "备份无效或导入未确认，当前会话未切换；旧进度未覆盖。"; }
+    finally { relationshipPanel.busy = false; relationshipPanel.render(); }
+  };
+  input.click();
 });
 relationshipPanel.onSessionChanged = (id) => {
   sessionId = id;
