@@ -104,6 +104,7 @@ relationshipPanel.onSessionChanged = (id) => {
   streamedChat.cancel();
   dialogue._requestId++; // Also invalidate the default non-streaming chat callback.
   eventReqSeq++; // In-flight old-week events must not restore an old session ID.
+  clearSceneFeedback();
 };
 relationshipPanel.onReaction = reaction => {
   const npc = npcs[reaction.npc];
@@ -183,6 +184,14 @@ function showBubble(npc, text, ms = 4500) {
   const b = { el, npc, expire: performance.now() + ms };
   bubbles.push(b);
   setTimeout(() => { el.remove(); const i = bubbles.indexOf(b); if (i>=0) bubbles.splice(i,1); }, ms);
+}
+
+function clearSceneFeedback() {
+  for (const bubble of bubbles) bubble.el.remove();
+  bubbles.length = 0;
+  clearTimeout(eventToastTimer);
+  eventToastTimer = null;
+  eventToast.classList.add("hidden");
 }
 
 function updateBubbles() {
@@ -427,6 +436,7 @@ document.getElementById('exit-btn').addEventListener('click', () => {
   if (dialogue.active) dialogue.close();
   relationshipPanel.close(); player.keys = {};
   streamedChat.cancel(); dialogue._requestId++; eventReqSeq++;
+  clearSceneFeedback();
   if (document.pointerLockElement) document.exitPointerLock();
   document.getElementById('help-overlay').classList.add('hidden');
   document.getElementById('start-menu').classList.remove('hidden');
