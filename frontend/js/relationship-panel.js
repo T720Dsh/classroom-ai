@@ -6,6 +6,18 @@ export class RelationshipPanel {
     this.busy = false; this.state = null;
     root.querySelector("[data-close]").addEventListener("click", () => this.close());
     root.querySelector("[data-day]").addEventListener("click", () => this.request("day"));
+    root.addEventListener("keydown", e => {
+      if (!this.active) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.close(); return; }
+      if (e.key !== "Tab") return;
+      const buttons = [...root.querySelectorAll("button")].filter(button => !button.disabled);
+      if (!buttons.length) return;
+      const index = buttons.indexOf(globalThis.document?.activeElement);
+      if (index < 0 || (e.shiftKey && index === 0) || (!e.shiftKey && index === buttons.length - 1)) {
+        e.preventDefault();
+        buttons[e.shiftKey ? buttons.length - 1 : 0].focus();
+      }
+    });
     root.addEventListener("click", e => {
       const button = e.target.closest("[data-action]");
       if (button) this.request("action", {npc: button.dataset.npc, action: button.dataset.action});
@@ -13,11 +25,15 @@ export class RelationshipPanel {
   }
   get active() { return !this.root.classList.contains("hidden"); }
   async open() {
+    if (!this.active) this.returnFocus = globalThis.document?.activeElement;
     this.onOpen(); this.root.classList.remove("hidden");
     this.root.querySelector("[data-close]").focus();
     await this.request("state");
   }
-  close() { this.root.classList.add("hidden"); }
+  close() {
+    this.root.classList.add("hidden");
+    this.returnFocus?.focus();
+  }
   async request(endpoint, action = {}) {
     if (this.busy) return;
     this.busy = true; this.render();

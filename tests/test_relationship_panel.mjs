@@ -18,3 +18,18 @@ test("failed operation preserves state and terminal rules disable actions",async
  panel.state={day:7,energy:0,stress:20,relationships:{},ending:"connected"};
  await panel.request("day");assert.equal(panel.state.ending,"connected");assert.equal(panel.busy,false);assert.equal(root.buttons[0].disabled,true);assert.ok(root.querySelector("[data-message]").textContent);
 });
+
+test("modal Tab wraps enabled controls and Escape restores opener focus",async()=>{
+ const root=fixture(),events={};root.addEventListener=(name,fn)=>events[name]=fn;
+ const opener={focus(){document.activeElement=this;}};
+ const first={disabled:false,focus(){document.activeElement=this;}},last={disabled:false,focus(){document.activeElement=this;}};
+ root.querySelectorAll=s=>s==="button"?[first,{disabled:true},last]:[];
+ globalThis.document={activeElement:opener};
+ try {
+  const panel=new RelationshipPanel(root,"sid",()=>{},async()=>({session_id:"sid",state:{day:1,energy:6,stress:20,relationships:{},ending:null}}));
+  await panel.open();let prevented=0;const event=(key,shiftKey=false)=>({key,shiftKey,preventDefault(){prevented++;},stopPropagation(){}});
+  document.activeElement=last;events.keydown(event("Tab"));assert.equal(document.activeElement,first);
+  events.keydown(event("Tab",true));assert.equal(document.activeElement,last);
+  events.keydown(event("Escape"));assert.equal(panel.active,false);assert.equal(document.activeElement,opener);assert.equal(prevented,3);
+ } finally {delete globalThis.document;}
+});
