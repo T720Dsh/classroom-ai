@@ -109,7 +109,7 @@ export function buildClassroom(scene, physics) {
   // ---------- 地板（厚板，不发黑） ----------
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(ROOM.width, 0.1, ROOM.depth),
-    Flat(0xe8c89a)
+    Flat(0xf1dfbd)
   );
   floor.position.y = -0.05;
   scene.add(floor);
@@ -150,7 +150,7 @@ export function buildClassroom(scene, physics) {
 
   // ---------- 墙（厚板，实心，绝不发黑） ----------
   const wallThick = 0.2;
-  const wallColor = 0xfffaf0;
+  const wallColor = 0xf8fbf5;
   const mkWallBox = (w, h, d, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), Flat(wallColor));
     m.position.set(x, y, z);
@@ -466,7 +466,7 @@ export function buildClassroom(scene, physics) {
       const stile = new THREE.Mesh(new THREE.BoxGeometry(0.055,1.72,0.055),M(0xf0f3ed));
       stile.position.set(-ROOM.width/2+0.125,1.8,z); scene.add(stile);
     }
-    const curtain = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.5), M(0xd4a7c9));
+    const curtain = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.5), M(0xf0b9c5));
     curtain.position.set(-ROOM.width/2+0.17, 1.8, wz-0.65);
     scene.add(curtain);
     mark(win, 'window', '看窗外');
