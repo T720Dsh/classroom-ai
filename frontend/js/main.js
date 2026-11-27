@@ -454,6 +454,10 @@ document.getElementById('mute-btn').addEventListener('click', () => {
 
 // ---------- 开始菜单 ----------
 document.getElementById('start-btn').addEventListener('click', () => {
+  if (dialogue.active) dialogue.close();
+  relationshipPanel.close();
+  document.getElementById('help-overlay').classList.add('hidden');
+  player.keys = {};
   document.getElementById('start-menu').classList.add('hidden');
   audio.startBGM();
   canvas.requestPointerLock();
@@ -465,7 +469,14 @@ async function init() {
   npcs = await buildAllNPCs(scene);
   window.__npcs = npcs;
   fetchState();
-  if (!visualTour && !chairCheck) setTimeout(() => document.getElementById('help-overlay').classList.remove('hidden'), 400);
+  // Do not pop a delayed modal over gameplay after the user has already pressed Start.
+  if (!visualTour && !chairCheck) setTimeout(() => {
+    if (document.getElementById('start-menu').classList.contains('hidden') || relationshipPanel.active || dialogue.active) return;
+    player.keys = {};
+    if (document.pointerLockElement) document.exitPointerLock();
+    document.getElementById('help-overlay').classList.remove('hidden');
+    document.getElementById('help-close').focus();
+  }, 400);
 }
 init();
 
