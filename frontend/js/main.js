@@ -543,6 +543,10 @@ function animate() {
   for (const id in npcs) npcs[id].update(dt);
   dialogue.update(dt);
   updateBubbles();
+  if ((grabbing || physics.grabbed) && (player.isInputBlocked() || !player.locked)) {
+    physics.release();
+    grabbing = false;
+  }
   physics.step(dt);
 
   if (grabbing && physics.grabbed) {
