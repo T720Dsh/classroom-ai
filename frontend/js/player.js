@@ -26,21 +26,26 @@ export class Player {
   }
 
   _bind() {
-    document.addEventListener('keydown', (e) => { this.keys[e.code] = true; });
+    document.addEventListener('keydown', (e) => {
+      if (!this.locked || this.isInputBlocked?.() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return;
+      this.keys[e.code] = true;
+    });
+    window.addEventListener('blur', () => { this.keys = {}; });
     document.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
     this.dom.addEventListener('click', () => {
-      if (!this.locked && !this._chatOpen) {
+      if (!this.locked && !this._chatOpen && !this.isInputBlocked?.()) {
         this.dom.requestPointerLock();
       }
     });
 
     document.addEventListener('pointerlockchange', () => {
       this.locked = (document.pointerLockElement === this.dom);
+      if (!this.locked) this.keys = {};
     });
 
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked || this.isInputBlocked?.()) return;
       const sx = 0.0022, sy = 0.0022;
       this.yaw   -= e.movementX * sx;
       this.pitch -= e.movementY * sy;

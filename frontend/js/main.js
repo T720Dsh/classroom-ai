@@ -89,6 +89,9 @@ const relationshipPanel = new RelationshipPanel(document.getElementById("relatio
   player.keys = {};
   if (document.pointerLockElement) document.exitPointerLock();
 });
+player.isInputBlocked = () => dialogue.active || relationshipPanel.active ||
+  !document.getElementById("start-menu").classList.contains("hidden") ||
+  !document.getElementById("help-overlay").classList.contains("hidden");
 document.getElementById("relations-btn").addEventListener("click", () => relationshipPanel.open());
 
 // ---------- API ----------
@@ -346,7 +349,7 @@ window.addEventListener('mouseup', () => {
 // ---------- 键盘 ----------
 document.addEventListener('keydown', (e) => {
   if (relationshipPanel.active) {
-    if (e.code === 'Escape') relationshipPanel.close();
+    if (e.code === 'Escape') { player.keys = {}; relationshipPanel.close(); }
     return;
   }
   if (dialogue.active && document.activeElement === dialogue.input) return;
@@ -406,7 +409,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  if (!dialogue.active && !relationshipPanel.active) player.update(dt);
+  if (!player.isInputBlocked()) player.update(dt);
   if (visualTour) visualTour(dt);
   pick();
   for (const id in npcs) npcs[id].update(dt);
