@@ -107,13 +107,16 @@ const relationshipPanel = new RelationshipPanel(document.getElementById("relatio
   input.value = "";
   input.onchange = async () => {
     if (relationshipPanel.busy || !input.files?.[0]) return;
+    const importGeneration = relationshipPanel.viewGeneration;
     relationshipPanel.busy = true; relationshipPanel.render();
     const message = relationshipPanel.root.querySelector("[data-message]");
     try {
       const save = await readRelationshipSave(input.files[0]);
+      if (importGeneration !== relationshipPanel.viewGeneration) return;
       const destination = globalThis.crypto.randomUUID();
       const imported = await postJSON("/api/relationships/import", {session_id:destination, save});
       if (imported.session_id !== destination || !imported.state || typeof imported.state !== "object") throw new Error("Invalid import response");
+      if (importGeneration !== relationshipPanel.viewGeneration) return;
       relationshipPanel.sessionId = destination;
       relationshipPanel.state = imported.state;
       relationshipPanel.needsRefresh = false;
