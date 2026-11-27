@@ -11,7 +11,8 @@ import { postJSON } from './api.js?v=20';
 import { chatStream } from './chat-stream.js?v=20';
 import { ChatRequest } from './chat-request.js?v=20';
 import * as CANNON from 'cannon-es';
-import { RelationshipPanel } from './relationship-panel.js?v=21';
+import { RelationshipPanel } from './relationship-panel.js?v=26';
+import { downloadRelationshipSave } from './save-download.js?v=1';
 import { restoreSession, newWeekSession } from './session.js?v=23';
 
 // ---------- 基础 ----------
@@ -108,6 +109,7 @@ relationshipPanel.onSessionChanged = (id) => {
   eventReqSeq++; // In-flight old-week events must not restore an old session ID.
   clearSceneFeedback();
 };
+relationshipPanel.onExport = downloadRelationshipSave;
 relationshipPanel.onChat = id => {
   const npc = npcs[id];
   if (!npc) return;

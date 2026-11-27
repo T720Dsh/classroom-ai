@@ -433,6 +433,17 @@ def relationship_state(req: RelationshipReq):
         state = RELATIONSHIPS.get(req.session_id, ClassDay())
         return {"session_id": req.session_id, "state": state.snapshot()}
 
+@app.post("/api/relationships/export")
+def relationship_export(req: RelationshipReq):
+    with _relationship_lock:
+        state = RELATIONSHIPS.get(req.session_id, ClassDay())
+        # Include used actions: the display snapshot alone cannot resume daily limits.
+        return {"session_id": req.session_id, "save": {
+            "format": "classroom-relationships", "version": 1, "rules_version": 1,
+            "day": state.day, "energy": state.energy, "stress": state.stress,
+            "relationships": dict(state.relationships), "ending": state.ending,
+            "used": [list(pair) for pair in sorted(state.used)]}}
+
 @app.post("/api/relationships/action")
 def relationship_action(req: RelationshipReq):
     with _relationship_lock:

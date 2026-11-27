@@ -114,3 +114,15 @@ def test_concurrent_same_day_requests_commit_once():
     assert race("/api/relationships/action", {"session_id":sid,"expected_day":2,"npc":"li_ming","action":"help"}) == [200,409]
     state = main.RELATIONSHIPS[sid]
     assert state.day == 2 and state.energy == 4 and state.relationships["li_ming"] == 10
+
+def test_export_contains_daily_limits_without_resetting_state():
+    c=TestClient(main.app);sid="export-week"
+    c.post("/api/relationships/action",json={"session_id":sid,"npc":"li_ming","action":"help"})
+    before=main.RELATIONSHIPS[sid].snapshot()
+    result=c.post("/api/relationships/export",json={"session_id":sid})
+    assert result.status_code==200
+    save=result.json()["save"]
+    assert save["format"]=="classroom-relationships" and save["version"]==save["rules_version"]==1
+    assert save["used"]==[["li_ming","help"]] and save["energy"]==4
+    assert save["relationships"]["li_ming"]==10
+    assert main.RELATIONSHIPS[sid].snapshot()==before

@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {readFile} from "node:fs/promises";
+const src=await readFile(new URL("../frontend/js/save-download.js",import.meta.url),"utf8");
+const {downloadRelationshipSave}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+test("backup downloads bounded filename and releases blob without deleting state",()=>{const events=[];let link;const e={Blob,crypto:{randomUUID:()=>"unique"},URL:{createObjectURL(){return "blob:test";},revokeObjectURL:u=>events.push(u)},document:{body:{appendChild(){}},createElement(){return link={click(){events.push("clicked");},remove(){events.push("removed");}};}},setTimeout(fn){fn();}};downloadRelationshipSave({format:"classroom-relationships",version:1,day:2},e);assert.equal(link.download,"classroom-week-unique.json");assert.deepEqual(events,["clicked","removed","blob:test"]);assert.throws(()=>downloadRelationshipSave({version:99},e));});

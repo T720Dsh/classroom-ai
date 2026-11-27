@@ -15,6 +15,7 @@ export class RelationshipPanel {
     });
     root.querySelector("[data-close]").addEventListener("click", () => this.close());
     root.querySelector("[data-refresh]")?.addEventListener("click", () => this.request("state"));
+    root.querySelector("[data-export]")?.addEventListener("click", () => this.exportSave());
     root.querySelector("[data-day]").addEventListener("click", () => this.request("day"));
     root.addEventListener("keydown", e => {
       if (!this.active) return;
@@ -49,6 +50,18 @@ export class RelationshipPanel {
     this.viewGeneration++;
     this.root.classList.add("hidden");
     this.returnFocus?.focus();
+  }
+  async exportSave() {
+    if (this.busy || this.needsRefresh || !this.onExport) return;
+    this.busy = true; this.render();
+    const message = this.root.querySelector("[data-message]");
+    try {
+      const result = await this.api("/api/relationships/export", {session_id:this.sessionId});
+      if (result.session_id !== this.sessionId) throw new Error("Session mismatch");
+      this.onExport(result.save);
+      message.textContent = "已请求浏览器下载进度备份；请确认文件已保存。当前版本尚无导入入口。";
+    } catch { message.textContent = "未能下载备份，原进度未重置，请重试导出。"; }
+    finally { this.busy = false; this.render(); }
   }
   async request(endpoint, action = {}) {
     if (this.busy || (this.needsRefresh && endpoint !== "state")) return;
@@ -104,6 +117,8 @@ export class RelationshipPanel {
       const reasons = {used_today:"今天已执行", not_enough_energy:"行动能量不足", week_completed:"本周已结算"};
       button.title = option ? (reasons[option.reason] || "") : "";
     }
+    const exportButton = this.root.querySelector("[data-export]");
+    if (exportButton) exportButton.disabled = this.busy || this.needsRefresh;
     const refresh = this.root.querySelector("[data-refresh]");
     if (refresh) refresh.disabled = this.busy;
     const restart = this.root.querySelector("[data-restart]");
