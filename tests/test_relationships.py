@@ -42,3 +42,13 @@ def test_passive_week_and_disruption_are_not_success():
         for npc in NPCS: state = act(state,npc,"disrupt")
         state = next_day(state)
     assert state.ending == "needs_support" and state.stress <= 100
+
+def test_snapshot_action_options_follow_authoritative_rules():
+    state = act(ClassDay(), "li_ming", "help")
+    options = state.snapshot()["action_options"]
+    assert options["li_ming"]["help"] == {"cost": 2, "enabled": False, "reason": "used_today"}
+    assert options["zhang_xue"]["help"]["enabled"]
+    state = act(act(state, "zhang_xue", "help"), "chen_hao", "help")
+    assert state.snapshot()["action_options"]["li_ming"]["talk"]["reason"] == "not_enough_energy"
+    tomorrow = next_day(state)
+    assert tomorrow.snapshot()["action_options"]["li_ming"]["help"]["enabled"]

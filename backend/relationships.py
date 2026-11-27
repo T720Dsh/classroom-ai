@@ -16,7 +16,10 @@ class ClassDay:
     def snapshot(self):
         return {"day": self.day, "energy": self.energy, "stress": self.stress,
                 "relationships": dict(self.relationships), "ending": self.ending,
-                "available_actions": list(ACTIONS) if self.ending is None else []}
+                "available_actions": list(ACTIONS) if self.ending is None else [],
+                "action_options": {npc: {action: {"cost": cost, "enabled": self.ending is None and (npc, action) not in self.used and self.energy >= cost,
+                    "reason": "week_completed" if self.ending is not None else "used_today" if (npc, action) in self.used else "not_enough_energy" if self.energy < cost else ""}
+                    for action, (_, _, cost) in ACTIONS.items()} for npc in NPCS}}
 
 def act(state, npc, action):
     if state.ending is not None:

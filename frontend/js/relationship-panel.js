@@ -57,7 +57,12 @@ export class RelationshipPanel {
     }
     const ending = this.root.querySelector("[data-ending]");
     ending.textContent = s?.ending ? (s.ending === "connected" ? "本周结算：建立班级联系" : "本周结算：还需要更多支持") : "目标：七日内与三位同学各建立20点关系，压力不高于60。";
-    for (const button of this.root.querySelectorAll("[data-action], [data-day]")) button.disabled = this.busy || !s || !!s.ending;
+    for (const button of this.root.querySelectorAll("[data-action], [data-day]")) {
+      const option = button.dataset?.action ? s?.action_options?.[button.dataset.npc]?.[button.dataset.action] : null;
+      button.disabled = this.busy || !s || !!s.ending || (!!button.dataset?.action && !option?.enabled);
+      const reasons = {used_today:"今天已执行", not_enough_energy:"行动能量不足", week_completed:"本周已结算"};
+      button.title = option ? (reasons[option.reason] || "") : "";
+    }
     this.root.querySelector("[data-day]").textContent = s?.day === 7 ? "结算本周" : "结束今天 → 下一天";
   }
 }

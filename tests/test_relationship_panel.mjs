@@ -33,3 +33,11 @@ test("modal Tab wraps enabled controls and Escape restores opener focus",async()
   events.keydown(event("Escape"));assert.equal(panel.active,false);assert.equal(document.activeElement,opener);assert.equal(prevented,3);
  } finally {delete globalThis.document;}
 });
+
+test("action buttons use server eligibility while next day stays available",()=>{
+ const root=fixture();root.buttons[0].dataset={npc:"li_ming",action:"help"};root.buttons[1].dataset={};
+ const panel=new RelationshipPanel(root,"sid",()=>{},async()=>{});
+ panel.state={day:1,energy:4,stress:15,relationships:{},ending:null,action_options:{li_ming:{help:{enabled:false,reason:"used_today"}}}};
+ panel.render();assert.equal(root.buttons[0].disabled,true);assert.equal(root.buttons[0].title,"今天已执行");assert.equal(root.buttons[1].disabled,false);
+ panel.state.action_options.li_ming.help={enabled:true,reason:""};panel.render();assert.equal(root.buttons[0].disabled,false);assert.equal(root.buttons[0].title,"");
+});
