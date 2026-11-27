@@ -20,7 +20,10 @@ export class RelationshipPanel {
     root.querySelector("[data-day]").addEventListener("click", () => {
       if (this.busy || this.needsRefresh || !this.state || this.state.ending) return;
       if (this.state && this.state.energy > 0 && !this.state.ending) {
-        const confirmed = globalThis.confirm?.("今天还有行动能量，确定结束今天吗？") ?? false;
+        const prompt = this.state.day === 7
+          ? "今天还有行动能量。结算后本周不能继续行动，确定结算本周吗？"
+          : "今天还有行动能量，确定结束今天吗？";
+        const confirmed = globalThis.confirm?.(prompt) ?? false;
         if (!confirmed) return;
       }
       this.request("day");
