@@ -93,6 +93,8 @@ document.getElementById("session-status").textContent = session.retained
   ? "同一标签页刷新可恢复；关闭标签页或服务重启可能丢失进度。"
   : "浏览器未允许会话保留，刷新可能丢失进度。";
 const relationshipPanel = new RelationshipPanel(document.getElementById("relationships-panel"), sessionId, () => {
+  if (dialogue.active) dialogue.close();
+  document.getElementById("help-overlay").classList.add("hidden");
   player.keys = {};
   if (document.pointerLockElement) document.exitPointerLock();
 }, postJSON, () => {
@@ -427,6 +429,8 @@ function closeHelp() {
 document.getElementById('help-close').addEventListener('click', closeHelp);
 document.getElementById('help-overlay').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHelp(); } });
 document.getElementById('help-btn').addEventListener('click', () => {
+  if (dialogue.active) dialogue.close();
+  relationshipPanel.close();
   document.getElementById('help-overlay').classList.remove('hidden');
   player.keys = {};
   if (document.pointerLockElement) document.exitPointerLock();
