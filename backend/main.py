@@ -24,10 +24,12 @@ if __package__:
     from .personas import PERSONAS, EVENT_ROUTER_PROMPT
     from .inference import run_call, run_stream
     from .relationships import ClassDay, act, next_day
+    from .relationship_reactions import reaction
 else:
     from personas import PERSONAS, EVENT_ROUTER_PROMPT
     from inference import run_call, run_stream
     from relationships import ClassDay, act, next_day
+    from relationship_reactions import reaction
 
 # ---------- 配置 ----------
 ROOT = Path(__file__).resolve().parent.parent
@@ -442,12 +444,8 @@ def relationship_action(req: RelationshipReq):
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=409)
         RELATIONSHIPS[req.session_id] = updated
-        feedback = {"help": ("谢谢你帮忙，和你一起做事轻松多了。", "happy"),
-                    "talk": ("很高兴和你聊聊，下次课间再见。", "happy"),
-                    "disrupt": ("这样会影响大家，请先停一下。", "angry")}
-        line, expression = feedback[req.action]
         return {"session_id": req.session_id, "state": updated.snapshot(),
-                "reaction": {"npc": req.npc, "line": line, "expression": expression}}
+                "reaction": reaction(req.npc, req.action)}
 
 @app.post("/api/relationships/day")
 def relationship_day(req: RelationshipReq):
