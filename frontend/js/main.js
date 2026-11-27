@@ -108,6 +108,14 @@ relationshipPanel.onSessionChanged = (id) => {
   eventReqSeq++; // In-flight old-week events must not restore an old session ID.
   clearSceneFeedback();
 };
+relationshipPanel.onChat = id => {
+  const npc = npcs[id];
+  if (!npc) return;
+  document.getElementById("start-menu").classList.add("hidden");
+  document.getElementById("help-overlay").classList.add("hidden");
+  player.keys = {};
+  startDialogue(npc);
+};
 relationshipPanel.onReaction = reaction => {
   const npc = npcs[reaction.npc];
   if (!npc) return;

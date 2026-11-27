@@ -109,3 +109,10 @@ test("goal progress clamps bars but retains negative relation in text",()=>{
  const panel=new RelationshipPanel(root,"sid",()=>{},async()=>{});panel.state={day:1,energy:6,stress:20,relationships:{li_ming:-10,zhang_xue:50},ending:null};panel.render();
  assert.equal(bars[0].value,0);assert.equal(bars[1].value,20);assert.ok(bars[0].title.includes("-10"));assert.equal(labels[0].textContent,"距离目标还差 30 点");assert.equal(labels[1].textContent,"已达本周目标");
 });
+
+test("mouse free-chat route closes panel without a rule request and ignores invalid targets",()=>{
+ const root=fixture(),handlers={};root.addEventListener=(name,fn)=>handlers[name]=fn;let calls=0,seen=[];
+ const panel=new RelationshipPanel(root,"sid",()=>{},async()=>{calls++;});panel.onChat=id=>{assert.equal(panel.active,false);seen.push(id);};root.classList.remove("hidden");
+ const click=id=>handlers.click({target:{closest:selector=>selector==="[data-chat]"?{dataset:{chat:id}}:null}});
+ panel.busy=true;click("li_ming");assert.deepEqual(seen,[]);panel.busy=false;click("unknown");assert.deepEqual(seen,[]);click("li_ming");assert.deepEqual(seen,["li_ming"]);assert.equal(calls,0);
+});

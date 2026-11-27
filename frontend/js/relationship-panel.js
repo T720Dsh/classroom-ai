@@ -29,6 +29,11 @@ export class RelationshipPanel {
       }
     });
     root.addEventListener("click", e => {
+      const chat = e.target.closest("[data-chat]");
+      if (chat) {
+        if (this.busy || !this.onChat || !["li_ming","zhang_xue","chen_hao"].includes(chat.dataset.chat)) return;
+        this.close(); this.onChat(chat.dataset.chat); return;
+      }
       const button = e.target.closest("[data-action]");
       if (button) this.request("action", {npc: button.dataset.npc, action: button.dataset.action});
     });
