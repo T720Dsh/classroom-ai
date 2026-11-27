@@ -344,7 +344,7 @@ function doInteract() {
 // ---------- 抓/扔 ----------
 let grabbing = false;
 canvas.addEventListener('mousedown', (e) => {
-  if (dialogue.active || relationshipPanel.active) return;
+  if (player.isInputBlocked() || !player.locked) return;
   if (e.button !== 0 || !hovered) return;
   const ud = hovered.userData;
   if (ud.physics) {
@@ -353,6 +353,11 @@ canvas.addEventListener('mousedown', (e) => {
   }
 });
 window.addEventListener('mouseup', () => {
+  if (grabbing && (player.isInputBlocked() || !player.locked)) {
+    physics.release(new CANNON.Vec3(0, 0, 0));
+    grabbing = false;
+    return;
+  }
   if (grabbing) {
     const v = player.forwardVector.clone().multiplyScalar(5);
     v.y = 1;
@@ -369,6 +374,10 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (dialogue.active && document.activeElement === dialogue.input) return;
+  if (player.isInputBlocked() || !player.locked) {
+    if (e.code === "Escape" && dialogue.active) dialogue.close();
+    return;
+  }
 
   if (e.code === 'KeyE') { doInteract(); audio.startBGM(); }
   if (e.code === 'KeyT' || e.code === 'Enter') {
