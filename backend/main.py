@@ -474,7 +474,7 @@ def relationship_action(req: RelationshipReq):
             return JSONResponse({"error": str(exc)}, status_code=409)
         RELATIONSHIPS[req.session_id] = updated
         return {"session_id": req.session_id, "state": updated.snapshot(),
-                "reaction": reaction(req.npc, req.action)}
+                "reaction": reaction(req.npc, req.action, updated.day)}
 
 @app.post("/api/relationships/day")
 def relationship_day(req: RelationshipReq):

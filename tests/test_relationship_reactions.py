@@ -24,3 +24,13 @@ def test_public_api_uses_character_specific_reactions():
                 assert result.json()["reaction"] == reaction(npc, "help")
     finally:
         main.RELATIONSHIPS.pop(sid, None)
+
+def test_help_reaction_matches_current_agenda_for_every_student_day():
+    from backend.class_agenda import agenda
+    for day in range(1, 8):
+        for npc in NPCS:
+            result = reaction(npc, "help", day)
+            assert agenda(day)["help_labels"][npc] in result["line"]
+            assert result["npc"] == npc and result["expression"] == "happy"
+            assert len(result["line"]) <= 120
+    assert reaction("li_ming", "help", 1)["line"] != reaction("li_ming", "help", 2)["line"]
