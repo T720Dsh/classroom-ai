@@ -17,3 +17,9 @@ def test_theme_is_loaded_last_and_has_motion_and_small_screen_support():
     assert html.index("school-theme.css") > html.index("relationships.css")
     assert "prefers-reduced-motion" in css and "max-width:600px" in css
     assert "url(" not in css
+
+def test_short_viewport_menu_cards_can_scroll_without_scrolling_game():
+    css=(Path(__file__).resolve().parents[1]/"frontend/css/school-theme.css").read_text(encoding="utf-8")
+    assert "max-height:calc(100vh - 32px)" in css
+    assert "max-height:calc(100dvh - 32px)" in css
+    assert "overflow-y:auto" in css and "overscroll-behavior:contain" in css
