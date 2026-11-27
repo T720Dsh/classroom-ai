@@ -35,7 +35,7 @@ export class NPC {
   constructor(def) {
     this.id=def.id; this.name=def.name; this.role=def.role; this.def=def;
     this.group=new THREE.Group(); this._targetYaw=0; this._time=Math.random()*10;
-    this._build(def); this.setPosition(def.pos);
+    this._build(def); this.setExpression('neutral'); this.setPosition(def.pos);
   }
   _build(def) {
     const g=this.group, shirt=material(def.shirt), pants=material(def.pants);
@@ -96,10 +96,16 @@ export class NPC {
   setPosition(p){ this.group.position.set(p[0],p[1],p[2]); }
   playIdle(){}
   setExpression(expr){
-    this.mouth.rotation.z=expr==='sad'?0:Math.PI;
-    this.mouth.scale.setScalar(expr==='surprised'?1.45:1);
-    this.brows[0].rotation.z=expr==='angry'?-0.3:0;
-    this.brows[1].rotation.z=expr==='angry'?0.3:0;
+    const known = ['neutral','happy','sad','angry','surprised','thinking'];
+    this.expression = known.includes(expr) ? expr : 'neutral';
+    const mood = this.expression;
+    this.mouth.rotation.z = mood === 'sad' ? 0 : Math.PI;
+    // Flatten neutral into a resting mouth; happiness gets a wider, readable smile.
+    this.mouth.scale.set(mood === 'happy' ? 1.3 : mood === 'surprised' ? .75 : 1,
+      mood === 'neutral' || mood === 'thinking' ? .25 : mood === 'happy' ? .8 : mood === 'surprised' ? 1.45 : 1, 1);
+    const brow = mood === 'angry' ? -.3 : mood === 'sad' ? .22 : mood === 'happy' ? .1 : 0;
+    this.brows[0].rotation.z = brow;
+    this.brows[1].rotation.z = -brow;
   }
   guessExpression(text){
     if(/滚|安静|别动|停下|谁干的|出去|罚/.test(text)) this.setExpression('angry');
