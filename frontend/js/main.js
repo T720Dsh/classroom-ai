@@ -155,6 +155,9 @@ player.isInputBlocked = () => dialogue.active || relationshipPanel.active ||
   !document.getElementById("start-menu").classList.contains("hidden") ||
   !document.getElementById("help-overlay").classList.contains("hidden");
 document.getElementById("relations-btn").addEventListener("click", () => relationshipPanel.open());
+document.getElementById("start-relations-btn").addEventListener("click", () => {
+  relationshipPanel.open();
+});
 
 // ---------- API ----------
 async function api(path, body) {
