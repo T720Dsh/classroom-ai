@@ -146,5 +146,8 @@ export class RelationshipPanel {
     const restart = this.root.querySelector("[data-restart]");
     if (restart) { restart.hidden = !s?.ending; restart.disabled = this.busy || this.needsRefresh || !s?.ending; }
     this.root.querySelector("[data-day]").textContent = s?.day === 7 ? "结算本周" : "结束今天 → 下一天";
+    const focused = globalThis.document?.activeElement;
+    if (this.active && this.root.contains?.(focused) && (focused.disabled || focused.hidden))
+      this.root.querySelector("[data-close]").focus();
   }
 }
