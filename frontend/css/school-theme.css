@@ -21,6 +21,8 @@
 #relationships-panel [data-day],#relationships-panel [data-restart]{background:var(--school-blue);color:white}
 #relationships-panel [data-message]{color:#8d391f}
 #relationships-panel [data-summary]{background:#e9f4fb;padding:10px 12px;border-radius:10px;font-weight:600}
+#relationships-panel progress{display:block;width:100%;height:12px;margin:8px 0;accent-color:var(--school-blue)}
+#relationships-panel [data-bond-goal]{display:block;color:var(--school-ink)}
 #relationships-panel #session-status{font-size:.85rem;color:#526781}
 #dialogue-box{background:#fffdf7f5;color:var(--school-ink);border:2px solid var(--school-line);box-shadow:var(--school-shadow);backdrop-filter:blur(6px)}
 #dialogue-box::before{background:linear-gradient(90deg,transparent,#70b8df,transparent)}
