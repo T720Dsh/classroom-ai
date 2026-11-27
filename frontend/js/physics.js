@@ -72,6 +72,10 @@ export class PhysicsWorld {
     const b = this.grabbed.body;
     b.type = CANNON.Body.DYNAMIC;
     b.wakeUp();
+    if (!throwVelocity) {
+      b.velocity.setZero();
+      b.angularVelocity.setZero();
+    }
     if (throwVelocity) {
       b.velocity.set(throwVelocity.x, throwVelocity.y, throwVelocity.z);
       b.angularVelocity.set(
