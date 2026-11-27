@@ -1,5 +1,6 @@
 // scene.js — 教室场景（实心墙版，彻底解决黑屏）
 import * as THREE from 'three';
+import { curtainMesh } from './curtain-geometry.js?v=1';
 
 export const ROOM = { width: 14, depth: 10, height: 3.6 };
 
@@ -466,7 +467,14 @@ export function buildClassroom(scene, physics) {
       const stile = new THREE.Mesh(new THREE.BoxGeometry(0.055,1.72,0.055),M(0xf0f3ed));
       stile.position.set(-ROOM.width/2+0.125,1.8,z); scene.add(stile);
     }
-    const curtain = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.5), M(0xf0b9c5));
+    const cloth = curtainMesh();
+    const clothGeometry = new THREE.BufferGeometry();
+    clothGeometry.setAttribute("position", new THREE.Float32BufferAttribute(cloth.positions, 3));
+    clothGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(cloth.uvs, 2));
+    clothGeometry.setIndex(cloth.indices);
+    clothGeometry.computeVertexNormals();
+    const curtain = new THREE.Mesh(clothGeometry, M(0xf0b9c5, {side: THREE.DoubleSide}));
+    curtain.rotation.y = Math.PI / 2;
     curtain.position.set(-ROOM.width/2+0.17, 1.8, wz-0.65);
     scene.add(curtain);
     mark(win, 'window', '看窗外');
