@@ -121,7 +121,7 @@ export class RelationshipPanel {
     for (const row of this.root.querySelectorAll("[data-bond]")) {
       row.textContent = names[row.dataset.bond] + " · 关系 " + (s?.relationships[row.dataset.bond] ?? 0);
     }
-    for (const bar of this.root.querySelectorAll("[data-bond-progress]")) { const bond=s?.relationships[bar.dataset.bondProgress]??0; bar.value=Math.max(0,Math.min(20,bond)); bar.title=`关系 ${bond} / 目标20`; }
+    for (const bar of this.root.querySelectorAll("[data-bond-progress]")) { const bond=s?.relationships[bar.dataset.bondProgress]??0; bar.value=Math.max(0,Math.min(20,bond)); bar.title=`关系 ${bond} / 目标20`; bar.setAttribute?.("aria-label",`${names[bar.dataset.bondProgress]}关系目标进度`); bar.setAttribute?.("aria-valuetext",`当前关系 ${bond}，目标20，${bond>=20?"已达标":`还差 ${20-bond} 点`}`); }
     for (const label of this.root.querySelectorAll("[data-bond-goal]")) { const bond=s?.relationships[label.dataset.bondGoal]??0; label.textContent=bond>=20?"已达本周目标":`距离目标还差 ${20-bond} 点`; }
     const ending = this.root.querySelector("[data-ending]");
     ending.textContent = s?.ending ? (s.ending === "connected" ? "本周结算：建立班级联系" : "本周结算：还需要更多支持") : "目标：七日内与三位同学各建立20点关系，压力不高于60。";
