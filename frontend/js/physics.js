@@ -55,6 +55,7 @@ export class PhysicsWorld {
 
   grab(entry) {
     if (!entry) return;
+    if (this.grabbed && this.grabbed !== entry) this.release();
     this.grabbed = entry;
     entry.body.type = CANNON.Body.KINEMATIC;
     entry.body.velocity.setZero();
