@@ -414,7 +414,7 @@ canvas.addEventListener('mousedown', (e) => {
 });
 window.addEventListener('mouseup', () => {
   if (grabbing && (player.isInputBlocked() || !player.locked)) {
-    physics.release(new CANNON.Vec3(0, 0, 0));
+    physics.release();
     grabbing = false;
     return;
   }

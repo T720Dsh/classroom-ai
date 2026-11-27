@@ -58,6 +58,7 @@ export class PhysicsWorld {
     this.grabbed = entry;
     entry.body.type = CANNON.Body.KINEMATIC;
     entry.body.velocity.setZero();
+    entry.body.angularVelocity.setZero();
   }
 
   moveGrabbed(targetPos) {
