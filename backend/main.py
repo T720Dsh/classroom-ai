@@ -23,13 +23,15 @@ from pydantic import BaseModel, Field
 if __package__:
     from .personas import PERSONAS, EVENT_ROUTER_PROMPT
     from .inference import run_call, run_stream
-    from .relationships import ClassDay, act, next_day
+    from .relationships import ClassDay, ACTIONS, act, next_day
     from .relationship_reactions import reaction
+    from .relationship_save import decode_save
 else:
     from personas import PERSONAS, EVENT_ROUTER_PROMPT
     from inference import run_call, run_stream
-    from relationships import ClassDay, act, next_day
+    from relationships import ClassDay, ACTIONS, act, next_day
     from relationship_reactions import reaction
+    from relationship_save import decode_save
 
 # ---------- 配置 ----------
 ROOT = Path(__file__).resolve().parent.parent
@@ -329,6 +331,10 @@ class RelationshipReq(BaseModel):
     action: str = Field(default="", max_length=16)
     expected_day: Optional[int] = Field(default=None, ge=1, le=7, strict=True)
 
+class RelationshipImportReq(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    save: dict
+
 class EventReq(BaseModel):
     session_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     event: str = Field(min_length=1, max_length=1000)
@@ -443,6 +449,18 @@ def relationship_export(req: RelationshipReq):
             "day": state.day, "energy": state.energy, "stress": state.stress,
             "relationships": dict(state.relationships), "ending": state.ending,
             "used": [list(pair) for pair in sorted(state.used)]}}
+
+@app.post("/api/relationships/import")
+def relationship_import(req: RelationshipImportReq):
+    try:
+        state = decode_save(req.save)
+    except (KeyError, TypeError, ValueError):
+        return JSONResponse({"error":"invalid or unsupported save data"}, status_code=422)
+    with _relationship_lock:
+        if req.session_id in RELATIONSHIPS or req.session_id in SESSIONS or req.session_id in WORLD_EVENTS:
+            return JSONResponse({"error":"destination session exists; use a new session"}, status_code=409)
+        RELATIONSHIPS[req.session_id] = state
+    return {"session_id":req.session_id,"state":state.snapshot()}
 
 @app.post("/api/relationships/action")
 def relationship_action(req: RelationshipReq):
