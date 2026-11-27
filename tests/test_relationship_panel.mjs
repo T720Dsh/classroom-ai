@@ -68,3 +68,13 @@ test("NPC presentation error never reports a committed action as failed or retri
  assert.match(root.querySelector("[data-message]").textContent,/行动已完成/);
  assert.ok(!root.querySelector("[data-message]").textContent.includes("操作未完成"));
 });
+
+test("closing panel suppresses late scene reaction without losing committed rule state",async()=>{
+ const root=fixture();let resolve;const committed={day:1,energy:4,stress:15,relationships:{li_ming:10},ending:null};
+ const panel=new RelationshipPanel(root,"sid",()=>{},()=>new Promise(r=>resolve=r));
+ let reactions=0;panel.onReaction=()=>reactions++;
+ const pending=panel.request("action",{npc:"li_ming",action:"help"});
+ panel.close();
+ resolve({session_id:"sid",state:committed,reaction:{npc:"li_ming",line:"thanks",expression:"happy"}});
+ await pending;assert.equal(reactions,0);assert.equal(panel.state,committed);assert.equal(panel.busy,false);
+});

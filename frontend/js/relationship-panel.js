@@ -4,6 +4,7 @@ export class RelationshipPanel {
   constructor(root, sessionId, onOpen, api = postJSON, startNewWeek = null) {
     this.root = root; this.sessionId = sessionId; this.onOpen = onOpen; this.api = api;
     this.busy = false; this.state = null;
+    this.viewGeneration = 0;
     root.querySelector("[data-restart]")?.addEventListener("click", () => {
       if (this.busy || !this.state?.ending || !startNewWeek) return;
       this.sessionId = startNewWeek();
@@ -38,11 +39,13 @@ export class RelationshipPanel {
     await this.request("state");
   }
   close() {
+    this.viewGeneration++;
     this.root.classList.add("hidden");
     this.returnFocus?.focus();
   }
   async request(endpoint, action = {}) {
     if (this.busy) return;
+    const viewGeneration = this.viewGeneration;
     this.busy = true; this.render();
     const message = this.root.querySelector("[data-message]");
     message.textContent = "正在更新…";
@@ -51,7 +54,7 @@ export class RelationshipPanel {
       if (result.session_id !== this.sessionId) throw new Error("session mismatch");
       this.state = result.state;
       message.textContent = result.reaction?.line || "";
-      if (endpoint === "action" && result.reaction) {
+      if (endpoint === "action" && result.reaction && viewGeneration === this.viewGeneration) {
         // The server already committed this action; presentation failure must not imply retry.
         try { this.onReaction?.(result.reaction); }
         catch { message.textContent = "行动已完成，角色反馈暂不可用；请勿重复执行。"; }
