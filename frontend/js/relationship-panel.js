@@ -101,6 +101,12 @@ export class RelationshipPanel {
     const summary = this.root.querySelector("[data-summary]");
     const s = this.state;
     summary.textContent = s ? `第 ${s.day}/7 天 · 能量 ${s.energy}/6 · 压力 ${s.stress}/100` : "加载班级日程";
+    const daily = s?.agenda;
+    const agendaText = this.root.querySelector("[data-agenda]");
+    if (agendaText) agendaText.textContent = daily ? `今日主题：${daily.title} · ${daily.prompt}` : "";
+    for (const button of this.root.querySelectorAll("[data-action]")) {
+      if (button.dataset?.action === "help") button.textContent = (daily?.help_labels?.[button.dataset.npc] || "帮助") + "（2能量）";
+    }
     const names = {li_ming:"李明", zhang_xue:"张雪", chen_hao:"陈浩"};
     for (const row of this.root.querySelectorAll("[data-bond]")) {
       row.textContent = names[row.dataset.bond] + " · 关系 " + (s?.relationships[row.dataset.bond] ?? 0);

@@ -1,6 +1,10 @@
 """Deterministic direction-B vertical slice. Model text never changes these rules."""
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
+if __package__:
+    from .class_agenda import agenda
+else:
+    from class_agenda import agenda
 
 NPCS = ("li_ming", "zhang_xue", "chen_hao")
 ACTIONS = {"talk": (5, -2, 1), "help": (10, -5, 2), "disrupt": (-12, 12, 1)}
@@ -20,7 +24,7 @@ class ClassDay:
         object.__setattr__(self, "used", frozenset(self.used))
 
     def snapshot(self):
-        return {"day": self.day, "energy": self.energy, "stress": self.stress,
+        return {"agenda": agenda(self.day), "day": self.day, "energy": self.energy, "stress": self.stress,
                 "relationships": dict(self.relationships), "ending": self.ending,
                 "available_actions": list(ACTIONS) if self.ending is None else [],
                 "action_options": {npc: {action: {"cost": cost, "enabled": self.ending is None and (npc, action) not in self.used and self.energy >= cost,
