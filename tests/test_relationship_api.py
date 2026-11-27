@@ -95,3 +95,22 @@ def test_stale_day_requests_do_not_advance_or_consume_new_day_actions():
     assert client.post("/api/relationships/action", json={**body,"expected_day":2,"npc":"li_ming","action":"help"}).status_code == 200
     assert client.post("/api/relationships/day", json={**body,"expected_day":True}).status_code == 422
     assert client.post("/api/relationships/day", json={**body,"expected_day":8}).status_code == 422
+
+def test_concurrent_same_day_requests_commit_once():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    def race(path, body):
+        gate = Barrier(2)
+        def request():
+            with TestClient(main.app) as client:
+                gate.wait(timeout=3)
+                return client.post(path, json=body).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(request) for _ in range(2)]
+            return sorted(f.result(timeout=5) for f in futures)
+    sid = "concurrent-week"
+    assert race("/api/relationships/day", {"session_id":sid,"expected_day":1}) == [200,409]
+    assert main.RELATIONSHIPS[sid].day == 2
+    assert race("/api/relationships/action", {"session_id":sid,"expected_day":2,"npc":"li_ming","action":"help"}) == [200,409]
+    state = main.RELATIONSHIPS[sid]
+    assert state.day == 2 and state.energy == 4 and state.relationships["li_ming"] == 10
