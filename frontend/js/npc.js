@@ -1,6 +1,7 @@
 // Volumetric characters: no camera-facing face planes or shared skeletons.
 import * as THREE from 'three';
 import { characterStyle } from './character-style.js?v=1';
+import { buildCharacter, findPart, loadCharacterBases } from './character-models.js?v=1';
 
 const material = color => new THREE.MeshStandardMaterial({ color, roughness: 0.82 });
 const skin = material(0xe8b992);
@@ -38,7 +39,27 @@ export class NPC {
     this._build(def); this.setExpression('neutral'); this.setPosition(def.pos);
   }
   _build(def) {
-    const g=this.group, shirt=material(def.shirt), pants=material(def.pants);
+    const g=this.group;
+    // Prefer the Blender-authored mesh; keep the procedural body as a working fallback.
+    const model = buildCharacter(g, def);
+    if (model) {
+      g.add(model);
+      this.mouth = findPart(model, 'mouth');
+      this.brows = [findPart(model, 'brow_L'), findPart(model, 'brow_R')].filter(Boolean);
+      this.hair = findPart(model, 'hair');
+      this.head = findPart(model, 'head');
+      // Eyes/brows/mouth must stay authored-visible: bail out if the GLB lost them.
+      if (this.mouth && this.brows.length === 2) {
+        g.traverse(o=>{ if(o.isMesh) Object.assign(o.userData,{
+          interactive:true,kind:'npc',npcId:this.id,label:`和${this.name}说话`
+        });});
+        return;
+      }
+      console.warn('[npc] character GLB missing face parts; using procedural body', def.id);
+      g.remove(model);
+      this.mouth = null; this.brows = []; this.hair = null; this.head = null;
+    }
+    const shirt=material(def.shirt), pants=material(def.pants);
     const style=characterStyle(def.id);
     const hair=material(def.role==='teacher' ? 0x51494b : style.hair);
     const iris=material(style.iris);
@@ -100,6 +121,7 @@ export class NPC {
     this.expression = known.includes(expr) ? expr : 'neutral';
     const mood = this.expression;
     this.expressionRemaining = mood === 'neutral' || mood === 'thinking' ? 0 : 4.5;
+    if (!this.mouth) return;
     this.mouth.rotation.z = mood === 'sad' ? 0 : Math.PI;
     // Flatten neutral into a resting mouth; happiness gets a wider, readable smile.
     this.mouth.scale.set(mood === 'happy' ? 1.3 : mood === 'surprised' ? .75 : 1,
@@ -129,9 +151,14 @@ export class NPC {
     while(dy<-Math.PI)dy+=Math.PI*2;
     this.group.rotation.y+=dy*Math.min(1,dt*5);
     this.group.scale.y=1+Math.sin(this._time*1.7)*0.004;
+    // Gentle idle sway so Blender bodies do not read as frozen statues.
+    if (this.head) this.head.rotation.y = Math.sin(this._time*0.6)*0.10;
+    if (this.hair) this.hair.rotation.z = Math.sin(this._time*0.5)*0.02;
   }
 }
 export async function buildAllNPCs(scene){
+  try { await loadCharacterBases(); }
+  catch (err) { console.warn('[npc] character GLBs unavailable, using procedural bodies', err); }
   const npcs={};
   for(const def of NPC_DEFS){const npc=new NPC(def);scene.add(npc.group);npcs[def.id]=npc;}
   return npcs;

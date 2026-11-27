@@ -1,0 +1,59 @@
+// Verifies the Blender character GLBs actually load in a real browser.
+// Requires a disposable local server and an isolated Chrome CDP endpoint.
+const debugURL = process.env.CLASSROOM_CDP_URL || 'http://127.0.0.1:9333';
+const gameURL = process.env.CLASSROOM_GAME_URL || 'http://127.0.0.1:8093/';
+for (const u of [debugURL, gameURL]) if (!['localhost','127.0.0.1'].includes(new URL(u).hostname)) throw Error('Local only');
+const pages = await (await fetch(new URL('/json', debugURL), {signal: AbortSignal.timeout(5000)})).json();
+const page = pages.find(p => p.type === 'page' && p.url.startsWith(gameURL));
+if (!page) throw Error('Open gameURL in an isolated test Chrome first');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+let id = 0; const pending = new Map();
+ws.onmessage = e => { const m = JSON.parse(e.data); pending.get(m.id)?.(m); pending.delete(m.id); };
+const warnings = [];
+async function send(method, params = {}) {
+  const key = ++id;
+  const r = await new Promise((res, rej) => { const t = setTimeout(() => rej(Error('timeout ' + method)), 30000); pending.set(key, m => { clearTimeout(t); res(m); }); ws.send(JSON.stringify({id: key, method, params})); });
+  if (r.error || r.result?.exceptionDetails) throw Error(JSON.stringify(r).slice(0, 400));
+  return r.result;
+}
+async function evaluate(fn) { return (await send('Runtime.evaluate', {expression: '(' + fn.toString() + ')()', awaitPromise: true, returnByValue: true})).result.value; }
+try {
+  const stats = await evaluate(async () => {
+    const end = Date.now() + 25000;
+    while (!window.__npcs || Object.keys(window.__npcs).length < 10) {
+      if (Date.now() > end) throw Error('NPCs not ready');
+      await new Promise(r => setTimeout(r, 100));
+    }
+    let meshes = 0, tris = 0;
+    window.__scene.traverse(o => {
+      if (!o.isMesh) return;
+      meshes++;
+      const g = o.geometry;
+      if (g) tris += (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
+    });
+    const sample = window.__npcs.li_ming;
+    const named = [];
+    sample.group.traverse(o => { if (o.name) named.push(o.name); });
+    return {
+      npcs: Object.keys(window.__npcs).length,
+      meshes, tris: Math.round(tris),
+      usesGLB: named.includes('mouth') && named.includes('brow_L') && named.includes('torso'),
+      mouthPresent: !!sample.mouth, browCount: sample.brows.length,
+      sampleParts: named.filter(n => ['torso','head','hair','mouth','brow_L','iris_L','skirt','shoe_L'].includes(n)).sort(),
+    };
+  });
+  console.log('scene ' + JSON.stringify(stats));
+  if (!stats.usesGLB) throw Error('Blender meshes were not used (fallback active)');
+  const expr = await evaluate(() => {
+    const npc = window.__npcs.li_ming;
+    const before = {x: npc.mouth.scale.x, y: npc.mouth.scale.y};
+    npc.setExpression('happy');
+    const happy = {x: npc.mouth.scale.x, y: npc.mouth.scale.y};
+    npc.setExpression('neutral');
+    return {before, happy, changed: happy.x !== before.x || happy.y !== before.y};
+  });
+  console.log('expression ' + JSON.stringify(expr));
+  if (!expr.changed) throw Error('setExpression had no visible effect');
+  console.log('RESULT PASS');
+} finally { ws.close(); }
