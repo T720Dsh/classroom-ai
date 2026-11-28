@@ -1,7 +1,7 @@
 // scene.js — 教室场景（实心墙版，彻底解决黑屏）
 import * as THREE from 'three';
 import { curtainMesh } from './curtain-geometry.js?v=1';
-import { buildDesk, buildChair, placeGroup } from './furniture.js?v=2';
+import { buildDesk, buildChair, placeGroup, placePart } from './furniture.js?v=3';
 
 export const ROOM = { width: 14, depth: 10, height: 3.6 };
 
@@ -134,9 +134,19 @@ export function buildClassroom(scene, physics, kit = null) {
   // Diffuse ceiling panels remain luminous at every camera angle.
   for (const lx of [-4.5, 0, 4.5]) {
     for (const lz of [-2.5, 1.5]) {
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.035, 0.55), Flat(0xfff8df));
-      panel.position.set(lx, ROOM.height - 0.04, lz);
-      scene.add(panel);
+      // Blender 灯盘+灯管；灯管自发光，保持任何角度都明亮。缺 kit 时回退扁平灯板。
+      const kitLight = placeGroup(kit, ['light_shell', 'light_tubes'], [lx, ROOM.height, lz]);
+      if (kitLight) {
+        const tubes = kitLight.parts[1];
+        tubes.material = tubes.material.clone();
+        tubes.material.emissive = new THREE.Color(0xfff6dc);
+        tubes.material.emissiveIntensity = 1.0;
+        scene.add(kitLight.group);
+      } else {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.035, 0.55), Flat(0xfff8df));
+        panel.position.set(lx, ROOM.height - 0.04, lz);
+        scene.add(panel);
+      }
       const lamp = new THREE.PointLight(0xfff4da, 0.22, 5.5);
       lamp.position.set(lx, ROOM.height - 0.4, lz);
       scene.add(lamp);
@@ -488,13 +498,20 @@ export function buildClassroom(scene, physics, kit = null) {
     const win = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.63, 1.53), Flat(0xb3d7ec));
     win.position.set(-ROOM.width/2+0.09, 1.8, wz);
     scene.add(win);
-    for(const y of [0.96,1.8,2.64]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055,0.055,1.66),M(0xf0f3ed));
-      rail.position.set(-ROOM.width/2+0.125,y,wz); scene.add(rail);
-    }
-    for(const z of [wz-0.8,wz,wz+0.8]) {
-      const stile = new THREE.Mesh(new THREE.BoxGeometry(0.055,1.72,0.055),M(0xf0f3ed));
-      stile.position.set(-ROOM.width/2+0.125,1.8,z); scene.add(stile);
+    // Blender 窗框（带倒角与窗台），正面 +Z 转向室内 +X；按现有窗洞缩放。
+    const kitFrame = placePart(kit, 'window_frame', [-ROOM.width/2+0.125, 1.8, wz], Math.PI/2);
+    if (kitFrame) {
+      kitFrame.scale.set(1.66/2.0, 1.72/1.44, 1);
+      scene.add(kitFrame);
+    } else {
+      for(const y of [0.96,1.8,2.64]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055,0.055,1.66),M(0xf0f3ed));
+        rail.position.set(-ROOM.width/2+0.125,y,wz); scene.add(rail);
+      }
+      for(const z of [wz-0.8,wz,wz+0.8]) {
+        const stile = new THREE.Mesh(new THREE.BoxGeometry(0.055,1.72,0.055),M(0xf0f3ed));
+        stile.position.set(-ROOM.width/2+0.125,1.8,z); scene.add(stile);
+      }
     }
     const cloth = curtainMesh();
     const clothGeometry = new THREE.BufferGeometry();

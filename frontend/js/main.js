@@ -1,7 +1,7 @@
 // main.js — 入口
 import * as THREE from 'three';
-import { buildClassroom } from './scene.js?v=26';
-import { loadFurnitureKit } from './furniture.js?v=1';
+import { buildClassroom } from './scene.js?v=27';
+import { loadFurnitureKit } from './furniture.js?v=3';
 import { PhysicsWorld } from './physics.js?v=20';
 import { Player } from './player.js?v=20';
 import { buildAllNPCs } from './npc.js?v=25';

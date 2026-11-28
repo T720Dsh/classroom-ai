@@ -73,7 +73,9 @@ try {
       if (o.isMesh && o.name === 'board_face' && o.userData.kind === 'blackboard') boardInteract++;
       if (o.isMesh && o.name === 'teacher_desk' && o.userData.kind === 'teacher_desk') teacherInteract++;
     });
-    return {kitLoaded: !!window.__furnitureKitLoaded, deskTops, chairSeats, seatWithPhysics, chairInteract, boardInteract, teacherInteract,
+    const windowFrames = names.filter(n => n === 'window_frame').length;
+    const lights = names.filter(n => n === 'light_shell').length;
+    return {kitLoaded: !!window.__furnitureKitLoaded, deskTops, chairSeats, seatWithPhysics, chairInteract, boardInteract, teacherInteract, windowFrames, lights,
             pickables: window.__room?.pickables?.length ?? null};
   });
   console.log('furniture ' + JSON.stringify(kit));
@@ -81,5 +83,6 @@ try {
   if (kit.deskTops !== 30 || kit.chairSeats !== 30) throw Error('expected 30 desks/chairs from kit');
   if (kit.seatWithPhysics !== 30 || kit.chairInteract !== 30) throw Error('chair physics/interaction contract broken');
   if (kit.boardInteract !== 1 || kit.teacherInteract !== 1) throw Error('blackboard/teacher desk interaction contract broken');
+  if (kit.windowFrames !== 3 || kit.lights !== 6) throw Error('expected 3 window frames and 6 ceiling lights from kit');
   console.log('RESULT PASS');
 } finally { ws.close(); }
