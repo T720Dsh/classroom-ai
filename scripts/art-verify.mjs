@@ -68,12 +68,18 @@ try {
         if (o.userData.interactive && o.userData.kind === 'chair') chairInteract++;
       }
     });
-    return {kitLoaded: !!window.__furnitureKitLoaded, deskTops, chairSeats, seatWithPhysics, chairInteract,
+    let boardInteract = 0, teacherInteract = 0;
+    window.__scene.traverse(o => {
+      if (o.isMesh && o.name === 'board_face' && o.userData.kind === 'blackboard') boardInteract++;
+      if (o.isMesh && o.name === 'teacher_desk' && o.userData.kind === 'teacher_desk') teacherInteract++;
+    });
+    return {kitLoaded: !!window.__furnitureKitLoaded, deskTops, chairSeats, seatWithPhysics, chairInteract, boardInteract, teacherInteract,
             pickables: window.__room?.pickables?.length ?? null};
   });
   console.log('furniture ' + JSON.stringify(kit));
   if (!kit.kitLoaded) throw Error('furniture kit not loaded');
   if (kit.deskTops !== 30 || kit.chairSeats !== 30) throw Error('expected 30 desks/chairs from kit');
   if (kit.seatWithPhysics !== 30 || kit.chairInteract !== 30) throw Error('chair physics/interaction contract broken');
+  if (kit.boardInteract !== 1 || kit.teacherInteract !== 1) throw Error('blackboard/teacher desk interaction contract broken');
   console.log('RESULT PASS');
 } finally { ws.close(); }

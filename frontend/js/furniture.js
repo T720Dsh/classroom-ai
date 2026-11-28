@@ -29,6 +29,26 @@ function clonePart(kit, name, {castShadow = true} = {}) {
   return mesh;
 }
 
+// Places a kit part at a world position. Returns null when the kit lacks it,
+// so callers fall back to their procedural geometry.
+export function placePart(kit, name, position, rotationY = 0) {
+  const mesh = clonePart(kit, name);
+  if (!mesh) return null;
+  mesh.position.set(position[0], position[1], position[2]);
+  mesh.rotation.y = rotationY;
+  return mesh;
+}
+
+export function placeGroup(kit, names, position, rotationY = 0) {
+  const parts = names.map(n => clonePart(kit, n));
+  if (parts.some(p => !p)) return null;
+  const group = new THREE.Group();
+  group.add(...parts);
+  group.position.set(position[0], position[1], position[2]);
+  group.rotation.y = rotationY;
+  return { group, parts };
+}
+
 // Returns null when the kit is unavailable so callers fall back to procedural geometry.
 export function buildDesk(kit, x, z) {
   const top = clonePart(kit, 'desk_top');

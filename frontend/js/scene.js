@@ -1,7 +1,7 @@
 // scene.js — 教室场景（实心墙版，彻底解决黑屏）
 import * as THREE from 'three';
 import { curtainMesh } from './curtain-geometry.js?v=1';
-import { buildDesk, buildChair } from './furniture.js?v=1';
+import { buildDesk, buildChair, placeGroup } from './furniture.js?v=2';
 
 export const ROOM = { width: 14, depth: 10, height: 3.6 };
 
@@ -197,19 +197,30 @@ export function buildClassroom(scene, physics, kit = null) {
   );
 
   // ---------- 黑板 ----------
-  const boardFrame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.7, 0.08), M(0x6b4423));
-  boardFrame.position.set(-0.5, 1.7, -ROOM.depth/2 + 0.04);
-  scene.add(boardFrame);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.5, 0.06), M(0x2a6b4a));
-  board.position.set(-0.5, 1.7, -ROOM.depth/2 + 0.07);
-  scene.add(board);
+  // Blender kit 的框/板面/粉笔已带倒角与粉笔槽；原点在板面中心，正面朝 +Z。
+  const kitBoard = placeGroup(kit, ['board_frame', 'board_face', 'board_chalk'],
+    [-0.5, 1.7, -ROOM.depth/2 + 0.06]);
+  let board;
+  if (kitBoard) {
+    scene.add(kitBoard.group);
+    board = kitBoard.parts[1];
+  } else {
+    const boardFrame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.7, 0.08), M(0x6b4423));
+    boardFrame.position.set(-0.5, 1.7, -ROOM.depth/2 + 0.04);
+    scene.add(boardFrame);
+    board = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.5, 0.06), M(0x2a6b4a));
+    board.position.set(-0.5, 1.7, -ROOM.depth/2 + 0.07);
+    scene.add(board);
+  }
   mark(board, 'blackboard', '在黑板上乱涂');
   interactables.push(board); pickables.push(board);
 
-  // 粉笔槽
-  const tray = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.06, 0.15), M(0xcccccc));
-  tray.position.set(-0.5, 0.9, -ROOM.depth/2 + 0.1);
-  scene.add(tray);
+  // 粉笔槽（kit 已含）
+  if (!kitBoard) {
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.06, 0.15), M(0xcccccc));
+    tray.position.set(-0.5, 0.9, -ROOM.depth/2 + 0.1);
+    scene.add(tray);
+  }
 
   // 粉笔
   for (let i = 0; i < 4; i++) {
@@ -265,16 +276,23 @@ export function buildClassroom(scene, physics, kit = null) {
   interactive(podiumBook, 'prop', '翻看讲台上的课本');
 
   // ---------- 老师讲台 ----------
-  const tDesk = new THREE.Group();
-  const tTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.75), M(0x8b5a2b));
-  tTop.position.y = 0.78;
-  tDesk.add(tTop);
-  for (const [dx,dz] of [[-0.65,-0.3],[0.65,-0.3],[-0.65,0.3],[0.65,0.3]]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05,0.78,0.05), M(0x555555));
-    leg.position.set(dx, 0.39, dz); tDesk.add(leg);
+  const kitTeacherDesk = placeGroup(kit, ['teacher_desk', 'teacher_handle'], [2.5, 0, -3.6]);
+  let tTop;
+  if (kitTeacherDesk) {
+    scene.add(kitTeacherDesk.group);
+    tTop = kitTeacherDesk.parts[0];
+  } else {
+    const tDesk = new THREE.Group();
+    tTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.75), M(0x8b5a2b));
+    tTop.position.y = 0.78;
+    tDesk.add(tTop);
+    for (const [dx,dz] of [[-0.65,-0.3],[0.65,-0.3],[-0.65,0.3],[0.65,0.3]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05,0.78,0.05), M(0x555555));
+      leg.position.set(dx, 0.39, dz); tDesk.add(leg);
+    }
+    tDesk.position.set(2.5, 0, -3.6);
+    scene.add(tDesk);
   }
-  tDesk.position.set(2.5, 0, -3.6);
-  scene.add(tDesk);
   mark(tTop, 'teacher_desk', '翻老师的教案');
   interactables.push(tTop); pickables.push(tTop);
   staticColliders.push({ minX: 1.75, maxX: 3.25, minZ: -4.0, maxZ: -3.15 });
