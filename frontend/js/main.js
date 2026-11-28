@@ -1,9 +1,10 @@
 // main.js — 入口
 import * as THREE from 'three';
-import { buildClassroom } from './scene.js?v=25';
+import { buildClassroom } from './scene.js?v=26';
+import { loadFurnitureKit } from './furniture.js?v=1';
 import { PhysicsWorld } from './physics.js?v=20';
 import { Player } from './player.js?v=20';
-import { buildAllNPCs } from './npc.js?v=24';
+import { buildAllNPCs } from './npc.js?v=25';
 import { Dialogue } from './dialogue.js?v=20';
 import { Audio } from './audio.js?v=20';
 import { createVisualTour } from './visual-tour.js?v=20';
@@ -38,7 +39,12 @@ window.addEventListener('resize', () => {
 
 // ---------- 系统 ----------
 const physics = new PhysicsWorld();
-const room = buildClassroom(scene, physics);
+// Blender furniture kit; on failure the scene keeps its procedural furniture.
+let furnitureKit = null;
+try { furnitureKit = await loadFurnitureKit(); }
+catch (err) { console.warn('[scene] classroom-kit.glb unavailable, using procedural furniture', err); }
+window.__furnitureKitLoaded = !!furnitureKit;
+const room = buildClassroom(scene, physics, furnitureKit);
 window.__scene = scene; // debug
 const player = new Player(camera, canvas, room.staticColliders, room.ROOM);
 const qaParams = new URLSearchParams(location.search);

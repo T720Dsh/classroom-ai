@@ -55,5 +55,25 @@ try {
   });
   console.log('expression ' + JSON.stringify(expr));
   if (!expr.changed) throw Error('setExpression had no visible effect');
+  const kit = await evaluate(() => {
+    const names = [];
+    window.__scene.traverse(o => { if (o.isMesh && o.name) names.push(o.name); });
+    const deskTops = names.filter(n => n === 'desk_top').length;
+    const chairSeats = names.filter(n => n === 'chair_seat').length;
+    // Chairs must stay grabbable: physics handle lives on the seat mesh userData.
+    let seatWithPhysics = 0, chairInteract = 0;
+    window.__scene.traverse(o => {
+      if (o.isMesh && o.name === 'chair_seat') {
+        if (o.userData.physics) seatWithPhysics++;
+        if (o.userData.interactive && o.userData.kind === 'chair') chairInteract++;
+      }
+    });
+    return {kitLoaded: !!window.__furnitureKitLoaded, deskTops, chairSeats, seatWithPhysics, chairInteract,
+            pickables: window.__room?.pickables?.length ?? null};
+  });
+  console.log('furniture ' + JSON.stringify(kit));
+  if (!kit.kitLoaded) throw Error('furniture kit not loaded');
+  if (kit.deskTops !== 30 || kit.chairSeats !== 30) throw Error('expected 30 desks/chairs from kit');
+  if (kit.seatWithPhysics !== 30 || kit.chairInteract !== 30) throw Error('chair physics/interaction contract broken');
   console.log('RESULT PASS');
 } finally { ws.close(); }

@@ -28,16 +28,22 @@ RESULT PASS
 即：10 个 NPC 全部使用 Blender 网格（非回退），五官存在，表情切换确有几何变化。
 另有轻微待机摆动（头部左右微转、头发轻晃），避免角色像静止雕像。
 
-## 已生成、尚未接入场景：家具
+## 已接入并实测验证：家具
 
 `art/blender/furniture.py` 生成 `frontend/assets/models/classroom-kit.glb`
 （18 物体 / **6,084 三角面** / 176 KB），含：学生桌（倒角桌面+钢管腿+斜撑+书槽）、
 学生椅（圆润坐垫+后倾靠背）、讲台（侧板+抽屉+拉手）、黑板（框+粉笔槽+粉笔）、
 窗框、门（凹板+把手）、储物柜（三列两层+把手）、吸顶灯、踢脚线模块。
 
-**这份 GLB 尚未在 scene.js 中装配**：现有桌椅带物理刚体、交互标记与静态碰撞盒
-（`physics.addDynamicBox`、`staticColliders`、`seat/back.userData.physics`），
-替换必须同步保持这些契约，属下一步工作。当前游戏里教室仍是原程序化几何。
+**已接入（2026-11-28）**：`furniture.js` 加载 kit，`scene.js` 的 30 张学生桌与 30 把椅子改用 Blender 网格；
+加载失败时回退原程序化几何。椅子保留 `physics.addDynamicBox` 刚体、`seat.userData.physics` 抓取句柄与
+`kind='chair'` 交互标记；桌子保留原 `staticColliders`。椅背用不可见代理盒维持射线交互。
+
+真实浏览器验证：
+```
+furniture {"kitLoaded":true,"deskTops":30,"chairSeats":30,"seatWithPhysics":30,"chairInteract":30}
+```
+讲台、黑板、门窗、储物柜、吸顶灯、踢脚线已在 kit 内建模，**尚未替换**场景中的对应旧几何。
 
 ## 复现命令
 ```powershell
@@ -48,5 +54,5 @@ RESULT PASS
 ## 诚实边界
 - 我无法查看图像，**没有做过目视美术评审**；上文的三角面/物体/表情变化都是数值证据。
 - 角色无骨骼与动画片段，只有整体待机摆动与五官切换；走路/坐下等动作未做。
-- 家具 kit 已导出但未接入，未参与任何画面。
+- 家具只接入了学生桌椅；讲台/黑板/门窗/柜子/灯仍是旧几何。
 - 回归：Node 77 项、Python 54 项全部通过。

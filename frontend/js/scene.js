@@ -1,6 +1,7 @@
 // scene.js — 教室场景（实心墙版，彻底解决黑屏）
 import * as THREE from 'three';
 import { curtainMesh } from './curtain-geometry.js?v=1';
+import { buildDesk, buildChair } from './furniture.js?v=1';
 
 export const ROOM = { width: 14, depth: 10, height: 3.6 };
 
@@ -74,7 +75,7 @@ function mark(mesh, kind, label, extra = {}) {
   Object.assign(mesh.userData, extra);
 }
 
-export function buildClassroom(scene, physics) {
+export function buildClassroom(scene, physics, kit = null) {
   const interactables = [];
   const staticColliders = [];
   const pickables = [];
@@ -303,35 +304,38 @@ export function buildClassroom(scene, physics) {
 
   for (const z of rows) {
     for (const x of cols) {
-      // 桌子：桌面 0.75m 高
-      const desk = new THREE.Group();
-      // 桌面
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.6), deskTopMat);
-      top.position.y = 0.75;
-      desk.add(top);
-      // 桌面前缘包边（深木色）
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.03), deskEdgeMat);
-      edge.position.set(0, 0.75, 0.29);
-      desk.add(edge);
-      // Continuous rim, paired screws, lower book tray and ruled notebook.
-      const rearEdge = edge.clone();
-      rearEdge.position.z = -0.29;
-      desk.add(rearEdge);
-      for (const sx of [-0.39, 0.39]) {
-        for (const sz of [-0.235, 0.235]) {
-          const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.003, 8), screwMat);
-          screw.position.set(sx, 0.774, sz);
-          desk.add(screw);
+      // 桌子：桌面 0.75m 高。优先用 Blender kit，缺失时回退到程序化几何。
+      const kitDesk = buildDesk(kit, x, z);
+      const desk = kitDesk ? kitDesk.group : new THREE.Group();
+      const top = kitDesk ? kitDesk.top
+        : new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.6), deskTopMat);
+      if (!kitDesk) {
+        top.position.y = 0.75;
+        desk.add(top);
+      }
+      // 桌面包边、螺丝、桌腿与书槽：Blender kit 已包含这些细节，仅在回退时补。
+      if (!kitDesk) {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.03), deskEdgeMat);
+        edge.position.set(0, 0.75, 0.29);
+        desk.add(edge);
+        const rearEdge = edge.clone();
+        rearEdge.position.z = -0.29;
+        desk.add(rearEdge);
+        for (const sx of [-0.39, 0.39]) {
+          for (const sz of [-0.235, 0.235]) {
+            const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.003, 8), screwMat);
+            screw.position.set(sx, 0.774, sz);
+            desk.add(screw);
+          }
         }
+        for (const [dx,dz] of [[-0.42,-0.22],[0.42,-0.22],[-0.42,0.22],[0.42,0.22]]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.75,0.04), legMat);
+          leg.position.set(dx, 0.375, dz); desk.add(leg);
+        }
+        const tray = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.018, 0.44), deskEdgeMat);
+        tray.position.y = 0.54;
+        desk.add(tray);
       }
-      // 桌腿
-      for (const [dx,dz] of [[-0.42,-0.22],[0.42,-0.22],[-0.42,0.22],[0.42,0.22]]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.75,0.04), legMat);
-        leg.position.set(dx, 0.375, dz); desk.add(leg);
-      }
-      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.018, 0.44), deskEdgeMat);
-      tray.position.y = 0.54;
-      desk.add(tray);
       // 桌肚里的书
       const bookColors = [0xc0392b, 0x2980b9, 0x27ae60, 0xf39c12];
       const book = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.05,0.24),
@@ -354,36 +358,43 @@ export function buildClassroom(scene, physics) {
       pencil.position.set(-0.19, 0.779, -0.13);
       desk.add(pencil);
       interactive(pencil, 'prop', '拿起桌上的铅笔');
-      desk.position.set(x, 0, z);
+      if (!kitDesk) desk.position.set(x, 0, z);
       scene.add(desk);
       mark(top, 'desk', '拉开抽屉看看');
       interactables.push(top); pickables.push(top);
       staticColliders.push({ minX: x-0.48, maxX: x+0.48, minZ: z-0.3, maxZ: z+0.3 });
 
-      // 椅子：椅面 0.45m，靠背 0.4m 高
-      const chair = new THREE.Group();
-      const chairVisual = new THREE.Group();
-      chairVisual.position.y = -0.45; // physics body rotates about its center, not the feet
-      chair.add(chairVisual);
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45,0.05,0.45), chairSeatMat);
-      seat.position.y = 0.45; chairVisual.add(seat);
-      // 椅腿
-      for (const [dx,dz] of [[-0.19,-0.19],[0.19,-0.19],[-0.19,0.19],[0.19,0.19]]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03,0.45,0.03), legMat);
-        leg.position.set(dx, 0.225, dz); chairVisual.add(leg);
+      // 椅子：椅面 0.45m，靠背 0.4m 高。优先用 Blender kit。
+      const kitChair = buildChair(kit, x, z + 0.6);
+      const chair = kitChair ? kitChair.group : new THREE.Group();
+      const chairVisual = kitChair ? kitChair.visual : new THREE.Group();
+      if (!kitChair) {
+        chairVisual.position.y = -0.45; // physics body rotates about its center, not the feet
+        chair.add(chairVisual);
       }
-      // 靠背
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.45,0.45,0.04), chairSeatMat);
-      back.position.set(0, 0.69, 0.21); chairVisual.add(back);
-      const backBorder = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.04, 0.055), deskEdgeMat);
-      backBorder.position.set(0, 0.89, 0.21);
-      chairVisual.add(backBorder);
-      for (const sx of [-0.19, 0.19]) {
-        const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), screwMat);
-        rivet.position.set(sx, 0.48, -0.205);
-        chairVisual.add(rivet);
+      const seat = kitChair ? kitChair.seat
+        : new THREE.Mesh(new THREE.BoxGeometry(0.45,0.05,0.45), chairSeatMat);
+      if (!kitChair) { seat.position.y = 0.45; chairVisual.add(seat); }
+      // 椅腿、靠背与铆钉：Blender kit 已建模，回退时才补。
+      if (!kitChair) {
+        for (const [dx,dz] of [[-0.19,-0.19],[0.19,-0.19],[-0.19,0.19],[0.19,0.19]]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03,0.45,0.03), legMat);
+          leg.position.set(dx, 0.225, dz); chairVisual.add(leg);
+        }
+        const procBack = new THREE.Mesh(new THREE.BoxGeometry(0.45,0.45,0.04), chairSeatMat);
+        procBack.position.set(0, 0.69, 0.21); chairVisual.add(procBack);
+        const backBorder = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.04, 0.055), deskEdgeMat);
+        backBorder.position.set(0, 0.89, 0.21);
+        chairVisual.add(backBorder);
+        for (const sx of [-0.19, 0.19]) {
+          const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), screwMat);
+          rivet.position.set(sx, 0.48, -0.205);
+          chairVisual.add(rivet);
+        }
       }
-      chair.position.set(x, 0.45, z + 0.6);
+      const back = kitChair ? kitChair.back
+        : chairVisual.children[chairVisual.children.length - 3];
+      if (!kitChair) chair.position.set(x, 0.45, z + 0.6);
       scene.add(chair);
       mark(seat, 'chair', '踢翻 / 抓起椅子');
       mark(back, 'chair', '踢翻 / 抓起椅子');
